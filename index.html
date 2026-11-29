@@ -64,10 +64,29 @@
   /* app bar */
   .topbar { flex: none; background: var(--bar); color: #fff; padding: 10px 14px 6px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
   .bar1 { display: flex; align-items: center; gap: 8px; }
+  .bar1 .ttl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
   .bar1 h1 {
-    flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.3rem; font-weight: 800; color: #fff;
+    max-width: 100%; margin: 0; font-size: 1.3rem; font-weight: 800; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .guidelink { margin-top: 1px; padding: 2px 0; min-height: 28px; background: none; border: none; color: #FFE066; font-family: var(--font); font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+
+  /* guide */
+  .gd { margin: -4px 0 4px; }
+  .gd-hero { position: relative; overflow: hidden; margin: -20px -20px 14px; padding: 18px 20px 30px; border-radius: 16px 16px 0 0; color: #fff;
+    background: linear-gradient(150deg, #7F77DD 0%, #c05fb0 55%, #ff7a59 100%); }
+  .gd-hero h3 { margin: 0; color: #fff; font-size: 1.35rem; text-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .gd-hero p { margin: 4px 0 0; color: #fff; font-weight: 700; font-size: 0.9rem; }
+  .gd-hero i { position: absolute; width: 9px; height: 9px; border-radius: 2px; animation: gdBob 3s ease-in-out infinite; }
+  .gd-hero i:nth-of-type(1) { right: 22px; top: 14px; background: #FFE066; }
+  .gd-hero i:nth-of-type(2) { right: 56px; top: 36px; background: #7DE3F0; border-radius: 50%; animation-delay: .7s; }
+  .gd-hero i:nth-of-type(3) { right: 90px; top: 16px; background: #fff; animation-delay: 1.4s; }
+  .gd-card { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: var(--field); border: 1px solid var(--line); border-left: 5px solid var(--gc, #7F77DD); }
+  .gd-card .gi { flex: none; font-size: 1.5rem; line-height: 1.2; }
+  .gd-card b { display: block; font-size: 0.98rem; }
+  .gd-card span { display: block; color: var(--ink2); font-weight: 600; font-size: 0.88rem; line-height: 1.4; }
+  @keyframes gdBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+  @media (prefers-reduced-motion: reduce) { .gd-hero i { animation: none; } }
   .barbtn {
     flex: none; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 0.95rem; font-weight: 800;
     display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
@@ -183,6 +202,7 @@
   .mi .cnt { flex: none; font-size: 0.8rem; color: var(--ink2); font-weight: 700; }
   .mi.danger { color: var(--danger); }
   .mdiv { height: 1px; background: var(--line); margin: 6px 4px; }
+  .mhead { padding: 8px 10px 4px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
 
   /* modal */
   .overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 30; }
@@ -319,6 +339,33 @@
     'Sign-in expired. Please sign in again.': 'La sesión venció. Inicia sesión de nuevo.',
     'Log out of this device?': '¿Cerrar sesión en este dispositivo?',
     'Your lists stay on this phone. Sign in again to keep syncing.': 'Tus listas se quedan en el teléfono. Inicia sesión de nuevo para seguir sincronizando.',
+    'Save in': 'Guardar en', 'Everything is saved on this device only.': 'Todo se guarda solo en este dispositivo.',
+    'Open Lists again from the dashboard.': 'Vuelve a abrir Listas desde el panel.',
+    'Offline. Changes are saved on this device and sync when you are back online.': 'Sin conexión. Los cambios se guardan en el dispositivo y se sincronizan al volver la conexión.',
+    'This device only': 'Solo este dispositivo', 'Paraiso II Owner · Unit {x}': 'Dueño de Paraiso II · Unidad {x}', 'Paraiso II Office': 'Oficina de Paraiso II',
+    'Paraiso II Admin Only': 'Solo admin de Paraiso II', 'Share my lists with my co-owner ({x})': 'Compartir mis listas con mi copropietario ({x})',
+    'Share my lists with my co-owner': 'Compartir mis listas con mi copropietario',
+    'Not shared yet: your co-owner has sharing turned off.': 'Aún sin compartir: tu copropietario tiene apagado compartir.',
+    'No co-owner yet. If one joins, they will be asked too.': 'Aún no hay copropietario. Si se une uno, también se le preguntará.',
+    'Pick at least one.': 'Elige al menos una.', 'Shared Office lists (every Office user)': 'Listas compartidas de Oficina (todos en Oficina)',
+    'My personal lists (only me)': 'Mis listas personales (solo yo)', 'Guide': 'Guía', 'Our family lists. Admin password.': 'Nuestras listas familiares. Contraseña de admin.',
+    'Paraiso II Owner or Office': 'Dueño u Oficina de Paraiso II', 'Your own lists. Sign in with your Mi Paraiso unit, user ID and password.': 'Tus propias listas. Inicia sesión con tu unidad, usuario y contraseña de Mi Paraiso.',
+    'No sign-in. Nothing leaves this device.': 'Sin iniciar sesión. Nada sale de este dispositivo.',
+    'Lists are for owners and Office. Guests can\'t sign in here.': 'Las listas son para dueños y Oficina. Los invitados no pueden iniciar sesión aquí.',
+    'Your account is still waiting for approval.': 'Tu cuenta todavía espera aprobación.', 'This account is turned off. Ask the admin.': 'Esta cuenta está apagada. Pregúntale al admin.',
+    'Unit': 'Unidad', 'Use the same unit, user ID and password as Mi Paraiso. Office: unit Office.': 'Usa la misma unidad, usuario y contraseña de Mi Paraiso. Oficina: unidad Office.',
+    'Your lists stay on this device. Sign in again to keep syncing.': 'Tus listas se quedan en el dispositivo. Inicia sesión de nuevo para seguir sincronizando.',
+    'No connection. Try again when you are online.': 'Sin conexión. Inténtalo cuando tengas internet.', 'Not shared yet': 'Aún sin compartir',
+    '{x} has sharing turned off, so your lists can\'t be shared until they turn it on. Your lists stay yours for now.': '{x} tiene apagado compartir, así que tus listas no se pueden compartir hasta que lo encienda. Por ahora tus listas siguen siendo tuyas.',
+    'Your co-owner': 'Tu copropietario', 'OK, turn mine on': 'OK, enciende el mío', 'Keep your lists separate?': '¿Mantener tus listas aparte?',
+    '{x} is sharing their lists with you. If you say no, you get a separate list just for you that won\'t be shared.': '{x} comparte sus listas contigo. Si dices que no, tendrás una lista aparte solo para ti que no se compartirá.',
+    'Yes, keep mine separate': 'Sí, mantener las mías aparte', 'Stop sharing?': '¿Dejar de compartir?',
+    'You keep a copy of everything. From then on, your copy and your co-owner\'s change separately.': 'Te quedas con una copia de todo. Desde entonces, tu copia y la de tu copropietario cambian por separado.',
+    'Stop sharing': 'Dejar de compartir', 'Share lists?': '¿Compartir listas?', '{x} is sharing their lists with you. Use the shared lists?': '{x} comparte sus listas contigo. ¿Usar las listas compartidas?',
+    'No': 'No', 'Yes, share': 'Sí, compartir', 'Welcome to Lists!': '¡Bienvenido a Listas!',
+    'Your lists are yours. You can also share them with your co-owner.': 'Tus listas son tuyas. También puedes compartirlas con tu copropietario.',
+    'You can change this any time in Configure.': 'Puedes cambiarlo cuando quieras en Ajustes.', 'Continue': 'Continuar',
+    'Pick the lists you want. You can have both.': 'Elige las listas que quieres. Puedes tener las dos.',
     'Get the app': 'Obtener la app', 'App installed': 'App instalada', 'Got it': 'Entendido',
     'Install Family Lists': 'Instalar Family Lists',
     'Open your browser\'s menu (⋮, top right).': 'Abre el menú del navegador (⋮, arriba a la derecha).',
@@ -409,16 +456,27 @@
   }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+  /* EMBED: shown inside the Mazatlán Dashboard (Lists button). The dashboard passes a one-time sign-in code (#h=),
+     its language and light/dark; there is no setup screen and no install button there. Its storage is separate. */
+  var QS = new URLSearchParams(location.search);
+  var EMBED = QS.get('embed') === '1';
+  if (EMBED) { DKEY += '-e'; UKEY += '-e'; CKEY += '-e'; }
+  var HANDOFF = (location.hash.match(/[#&]h=([a-f0-9]{64})/) || [])[1] || '';
+  if (HANDOFF) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   /* D: every list, group and item, by id. Each record has u (last change time) and del (deleted).
      _d marks a change this phone has not sent to the sheet yet. */
   var D = readJSON(DKEY, null) || { lists: {}, groups: {}, items: {} };
-  KINDS.forEach(function (k) { if (!D[k]) D[k] = {}; });
+  KINDS.forEach(function (k) { if (!D[k]) D[k] = {}; for (var id in D[k]) if (!D[k][id].sp) D[k][id].sp = 'admin'; });
   /* U: this device's view: language, overrides, hidden-checked switches, last list viewed. */
   var U = readJSON(UKEY, null) || { lang: 'en', slang: {}, hide: {}, active: '' };
   if (!U.slang) U.slang = {};
   if (!U.hide) U.hide = {};
-  /* C: where data lives. null = not chosen yet. */
+  /* C: where data lives. null = not chosen yet. mode: admin | owner | local | own | embed.
+     since/spaces are per space (see "spaces" in the sheet script). */
   var C = readJSON(CKEY, null);
+  if (C && C.mode === 'shared') C.mode = 'admin'; // before Nov 29, 2026
+  if (C && typeof C.since !== 'object') C.since = { admin: Number(C.since) || 0 };
+  if (C && !C.profile) C.profile = { kind: C.mode === 'admin' ? 'admin' : '', spaces: C.mode === 'admin' ? [{ key: 'admin' }] : [] };
   var DEV = localStorage.getItem(VKEY);
   if (!DEV) { DEV = uid('d') + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(VKEY, DEV); } catch (e) {} }
 
@@ -428,6 +486,11 @@
 
   var DEFAULT_PREFS = { size: 'md', shade: 3, mode: 'light' };
   var P = Object.assign({}, DEFAULT_PREFS, readJSON(PKEY, {}));
+  if (EMBED && !localStorage.getItem(PKEY + '-seen')) {
+    if (QS.get('mode') === 'dark' || QS.get('mode') === 'light') P.mode = QS.get('mode');
+    if (QS.get('lang') === 'es' || QS.get('lang') === 'en') U.lang = QS.get('lang');
+    try { localStorage.setItem(PKEY + '-seen', '1'); } catch (e) {}
+  }
   function savePrefs() { writeJSON(PKEY, P); }
   function applyPrefs() {
     var root = document.documentElement;
@@ -473,7 +536,11 @@
 
   /* ---------- records ---------- */
   function live(kind) { var o = D[kind], out = []; for (var id in o) if (!o[id].del) out.push(o[id]); return out; }
-  function allLists() { return live('lists').sort(function (a, b) { return (a.o || 0) - (b.o || 0) || cmp(a.name, b.name); }); }
+  function allLists() {
+    var keys = spaceKeys();
+    return live('lists').filter(function (l) { return !keys.length || keys.indexOf(l.sp) !== -1; })
+      .sort(function (a, b) { return (keys.indexOf(a.sp) - keys.indexOf(b.sp)) || (a.o || 0) - (b.o || 0) || cmp(a.name, b.name); });
+  }
   function groupsOf(l) { return live('groups').filter(function (g) { return g.lid === l.id; }); }
   function itemsOf(l) { return live('items').filter(function (i) { return i.lid === l.id; }); }
   function cur() {
@@ -489,7 +556,14 @@
   var lastU = 0;
   function stamp() { var n = Date.now(); if (n <= lastU) n = lastU + 1; lastU = n; return n; }
   /* Every change goes through put(): it remembers the before-picture for Undo and marks it for sync. */
+  /* Which space (set of lists) new things go in: the list's own space; new lists go where the current list is. */
+  function homeSpace() {
+    var l = cur(), keys = spaceKeys();
+    if (l && l.sp && (keys.indexOf(l.sp) !== -1 || !keys.length)) return l.sp;
+    return keys[0] || (C && C.mode === 'local' ? 'local' : 'admin');
+  }
   function put(kind, rec) {
+    if (!rec.sp) rec.sp = kind === 'lists' ? homeSpace() : ((D.lists[rec.lid] && D.lists[rec.lid].sp) || homeSpace());
     var key = kind + ':' + rec.id;
     if (tx && !(key in tx.recs)) tx.recs[key] = clone(D[kind][rec.id] || null);
     rec.u = stamp();
@@ -634,7 +708,10 @@
     closeMenu();
     var f = textField('nl-name', t('List name'), '', t('For example: Pool supplies'));
     var cb = h('input', { id: 'nl-shop', type: 'checkbox' });
-    openModal(t('New list'), [f,
+    var sps = ((C && C.profile && C.profile.spaces) || []), spSel = null;
+    if (sps.length > 1) spSel = h('select', { id: 'nl-space', class: 'sel' }, sps.map(function (x) {
+      return h('option', { value: x.key, selected: x.key === homeSpace() }, U.lang === 'es' ? (x.es || x.label) : x.label); }));
+    openModal(t('New list'), [f, spSel ? h('div', { class: 'field' }, h('label', { for: 'nl-space' }, t('Save in')), spSel) : null,
       h('div', { class: 'check' }, h('label', { for: 'nl-shop' }, cb, t('Start with store sections'))),
       h('p', {}, t('Adds Meat, Produce, Vegetables, Dairy, Bread, Cereal, Pharmacy, Pantry, Frozen, Drinks, Snacks and Household. You can change them later.'))], [
       { label: t('Cancel') },
@@ -644,7 +721,7 @@
           var shop = cb.checked;
           mutate('+ "' + name + '"', function () {
             var maxO = allLists().reduce(function (m, x) { return Math.max(m, x.o || 0); }, 0);
-            var l = { id: uid('l'), name: name, es: '', shop: shop ? 1 : 0, o: maxO + 1, del: 0 };
+            var l = { id: uid('l'), name: name, es: '', shop: shop ? 1 : 0, o: maxO + 1, del: 0, sp: spSel ? spSel.value : homeSpace() };
             put('lists', l);
             if (shop) SECTIONS.forEach(function (p) { put('groups', { id: uid('g'), lid: l.id, name: p[0], es: p[1], del: 0 }); });
             U.active = l.id; draft = '';
@@ -783,21 +860,75 @@
     ]);
   }
 
+  /* ---------- guide (short and fun; English + Spanish) ---------- */
+  var GUIDE = [
+    ['🛒', '#2bb673', 'Add things', 'Type at the bottom and tap Add. Pick a group (like Dairy) so it lands in the right aisle.', 'Agrega cosas', 'Escribe abajo y toca Agregar. Elige un grupo (como Lácteos) para que quede en el pasillo correcto.'],
+    ['✅', '#0b62a8', 'Check it off', 'Tap the box. Done things get crossed out and sink to the bottom of their group.', 'Palomea', 'Toca la casilla. Lo hecho se tacha y baja al final de su grupo.'],
+    ['✏️', '#c05fb0', 'Fix a name', 'Tap any item to change its English or Spanish name, or move it to another group.', 'Corrige un nombre', 'Toca cualquier artículo para cambiar su nombre en inglés o español, o moverlo a otro grupo.'],
+    ['👁️', '#7F77DD', 'Hide the done stuff', 'The eye on a group hides its checked items. "Show all" brings everything back.', 'Oculta lo hecho', 'El ojo de un grupo oculta lo palomeado. "Ver todo" lo regresa todo.'],
+    ['↩️', '#ff7a59', 'Oops? Undo!', 'Undo steps back through every change since you opened the app. The X removes an item right away, and Undo brings it back.', '¿Ups? ¡Deshacer!', 'Deshacer regresa cada cambio desde que abriste la app. La X quita un artículo al instante y Deshacer lo regresa.'],
+    ['🌐', '#29a3d6', 'English or Español', 'The globe switches everything. Each group also has its own EN/ES button. New items get their Spanish name by themselves.', 'Inglés o español', 'El globo cambia todo. Cada grupo tiene su propio botón EN/ES. Los artículos nuevos reciben su nombre en español solos.'],
+    ['📋', '#f39c34', 'More lists', 'Lists opens all your lists. + List makes a new one; + Group adds a section.', 'Más listas', 'Listas abre todas tus listas. + Lista crea una nueva; + Grupo agrega una sección.'],
+    ['🤝', '#1D9E75', 'Sharing', 'Owners can share lists with their co-owner (both have to say yes). Change it any time in Configure.', 'Compartir', 'Los dueños pueden compartir listas con su copropietario (los dos deben decir que sí). Cámbialo cuando quieras en Ajustes.'],
+    ['⚙️', '#4C43B0', 'Make it yours', 'Configure has bigger text, a darker or lighter shade, and light or dark mode.', 'Hazla tuya', 'En Ajustes hay texto más grande, un tono más oscuro o claro, y modo claro u oscuro.']
+  ];
+  function guideModal() {
+    closeMenu();
+    var es = U.lang === 'es';
+    var hero = h('div', { class: 'gd-hero' }, h('i'), h('i'), h('i'),
+      h('h3', {}, es ? '¡Hola! Así funciona 📝' : 'Hi! Here\'s how it works 📝'),
+      h('p', {}, es ? 'Unas cosas rápidas y listo.' : 'A few quick things and you\'re a pro.'));
+    var cards = GUIDE.filter(function (g) { return g[2] !== 'Sharing' || prof().kind === 'owner'; }).map(function (g) {
+      return h('div', { class: 'gd-card', style: '--gc:' + g[1] }, h('span', { class: 'gi', 'aria-hidden': 'true' }, g[0]),
+        h('div', {}, h('b', {}, es ? g[4] : g[2]), h('span', {}, es ? g[5] : g[3])));
+    });
+    var box = openModal(es ? 'Guía' : 'Guide', h('div', { class: 'gd' }, hero, cards), [{ label: es ? '¡Entendido!' : 'Got it!', kind: 'primary' }], { noFocus: true });
+    var t3 = box.querySelector(':scope > h3'); if (t3) t3.remove(); // the fun header replaces the plain title
+  }
+
   /* ---------- configure ---------- */
   function dataStatus() {
-    if (!C || C.mode === 'local') return t('Everything is saved on this phone only.');
-    if (!C.token) return t('Signed out. Sign in to sync.');
+    if (!C || C.mode === 'local') return t('Everything is saved on this device only.');
+    if (!C.token) return EMBED ? t('Open Lists again from the dashboard.') : t('Signed out. Sign in to sync.');
     if (syncing) return t('Syncing…');
     var waiting = dirtyCount();
-    if (!navigator.onLine || C.err === 'offline') return t('Offline. Changes are saved on this phone and sync when you are back online.') + (waiting ? ' (' + tv('{n} changes waiting to sync', { n: waiting }) + ')' : '');
+    if (!navigator.onLine || C.err === 'offline') return t('Offline. Changes are saved on this device and sync when you are back online.') + (waiting ? ' (' + tv('{n} changes waiting to sync', { n: waiting }) + ')' : '');
     if (waiting) return tv('{n} changes waiting to sync', { n: waiting });
     if (!C.lastSync) return t('Not synced yet');
     var d = new Date(C.lastSync);
     return tv('Synced {x}', { x: d.toLocaleTimeString(U.lang === 'es' ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' }) });
   }
+  function prof() { return (C && C.profile) || {}; }
   function modeName() {
-    if (!C || C.mode === 'local') return t('This phone only');
-    return C.mode === 'own' ? t('My own Google Sheet') : t('Our shared Google Sheet');
+    if (!C || C.mode === 'local') return t('This device only');
+    if (C.mode === 'own') return t('My own Google Sheet');
+    var p = prof();
+    if (p.kind === 'owner') return tv('Paraiso II Owner · Unit {x}', { x: p.unit || '' }) + (p.name ? ' · ' + p.name : '');
+    if (p.kind === 'office') return t('Paraiso II Office') + (p.name ? ' · ' + p.name : '');
+    return t('Paraiso II Admin Only');
+  }
+  /* Owner: "Share my lists with my co-owner". Office: Shared Office / Personal. Changes go to the sheet right away. */
+  function shareBox() {
+    var p = prof();
+    if (!C || !C.token || (p.kind !== 'owner' && p.kind !== 'office')) return null;
+    if (p.kind === 'owner') {
+      var cb = h('input', { type: 'checkbox', id: 'cf-share', checked: !!p.share,
+        onchange: function () { var on = cb.checked; cb.checked = !on; closeModal(); askShare(on, true); } });
+      var who = p.coName ? tv('Share my lists with my co-owner ({x})', { x: p.coName }) : t('Share my lists with my co-owner');
+      return h('div', { class: 'databox' }, h('div', { class: 'check', style: 'margin:0' }, h('label', { for: 'cf-share' }, cb, who)),
+        p.warn === 'COWAIT' ? h('div', { class: 'ds' }, t('Not shared yet: your co-owner has sharing turned off.')) :
+          (!p.coName ? h('div', { class: 'ds' }, t('No co-owner yet. If one joins, they will be asked too.')) : null));
+    }
+    var a = h('input', { type: 'checkbox', id: 'cf-offs', checked: !!p.offShared });
+    var b = h('input', { type: 'checkbox', id: 'cf-offp', checked: !!p.offPersonal });
+    function go() {
+      if (!a.checked && !b.checked) { toast(t('Pick at least one.'), false); a.checked = !!p.offShared; b.checked = !!p.offPersonal; return; }
+      setOffice(a.checked, b.checked);
+    }
+    a.addEventListener('change', go); b.addEventListener('change', go);
+    return h('div', { class: 'databox' },
+      h('div', { class: 'check', style: 'margin:0' }, h('label', { for: 'cf-offs' }, a, t('Shared Office lists (every Office user)'))),
+      h('div', { class: 'check', style: 'margin:0' }, h('label', { for: 'cf-offp' }, b, t('My personal lists (only me)'))));
   }
   function configModal() {
     function seg(items, current, onPick) {
@@ -832,10 +963,10 @@
       h('div', { class: 'dl' }, modeName()),
       status,
       h('div', { class: 'mbtns' },
-        sheetMode && C.token ? h('button', { type: 'button', class: 'btn', onclick: function () { syncNow(true); } }, t('Sync now')) : null,
-        sheetMode && !C.token ? h('button', { type: 'button', class: 'btn primary', onclick: function () { closeModal(); showSignIn(C.mode); } }, t('Sign in')) : null,
-        h('button', { type: 'button', class: 'btn', onclick: function () { closeModal(); showSetup(true); } }, t('Change')),
-        sheetMode && C.token ? h('button', { type: 'button', class: 'btn danger', onclick: logoutModal }, t('Log out')) : null));
+        sheetMode && C.token ? h('button', { type: 'button', class: 'btn', onclick: function () { refreshProfile(); syncNow(true); } }, t('Sync now')) : null,
+        !EMBED && sheetMode && !C.token ? h('button', { type: 'button', class: 'btn primary', onclick: function () { closeModal(); showSignIn(C.mode); } }, t('Sign in')) : null,
+        !EMBED ? h('button', { type: 'button', class: 'btn', onclick: function () { closeModal(); showSetup(true); } }, t('Change')) : null,
+        !EMBED && sheetMode && C.token ? h('button', { type: 'button', class: 'btn danger', onclick: logoutModal }, t('Log out')) : null));
     openModal(t('Configure'), [
       h('div', { class: 'field' }, h('div', { class: 'lbl' }, t('Text size')), sizeSeg),
       h('div', { class: 'field' }, h('label', { for: 'cf-shade' }, t('Text shade')), range,
@@ -843,8 +974,10 @@
       h('div', { class: 'preview', 'aria-hidden': 'true' }, h('div', {}, t('Chicken thighs')), h('div', { class: 'struck' }, t('Ground beef'))),
       h('div', { class: 'field' }, h('div', { class: 'lbl' }, t('Appearance')), modeSeg),
       dataBox,
-      isInstalled() ? h('div', { class: 'ds', style: 'margin-bottom:8px' }, '✓ ' + t('App installed')) : installButton()
+      shareBox(),
+      EMBED ? null : (isInstalled() ? h('div', { class: 'ds', style: 'margin-bottom:8px' }, '✓ ' + t('App installed')) : installButton())
     ], [
+      { label: t('Guide'), onClick: function () { setTimeout(guideModal, 0); } },
       { label: t('Reset'), onClick: function () { P = Object.assign({}, DEFAULT_PREFS); savePrefs(); applyPrefs(); configModal(); return false; } },
       { label: t('Done'), kind: 'primary' }
     ], { noFocus: true });
@@ -854,13 +987,16 @@
   /* ---------- where data lives: setup and sign-in ---------- */
   function showSetup(canCancel) {
     var opts = [];
-    if (SHARED_URL) opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showSignIn('shared', canCancel); } },
-      h('b', {}, t('Our shared Google Sheet')), h('span', {}, t('Shared with family. Sign in with your Mazatlán Dashboard password.'))));
-    opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showOwnSheet(canCancel); } },
-      h('b', {}, t('My own Google Sheet')), h('span', {}, t('Your own sheet, for sharing with your own family.'))));
+    if (SHARED_URL) {
+      opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showSignIn('admin', canCancel); } },
+        h('b', {}, t('Paraiso II Admin Only')), h('span', {}, t('Our family lists. Admin password.'))));
+      opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showSignIn('owner', canCancel); } },
+        h('b', {}, t('Paraiso II Owner or Office')), h('span', {}, t('Your own lists. Sign in with your Mi Paraiso unit, user ID and password.'))));
+    }
+    /* "My own Google Sheet" is kept (showOwnSheet) but hidden for now (Nov 29, 2026). */
     opts.push(h('button', { type: 'button', class: 'opt', onclick: function () {
-        C = { mode: 'local' }; saveConn(); closeModal(); render();
-      } }, h('b', {}, t('This phone only')), h('span', {}, t('No sheet. Nothing leaves this phone.'))));
+        C = { mode: 'local', since: {}, profile: { kind: 'local', spaces: [] } }; saveConn(); closeModal(); render();
+      } }, h('b', {}, t('This device only')), h('span', {}, t('No sign-in. Nothing leaves this device.'))));
     var ib = installButton(function () { showSetup(canCancel); });
     openModal(t('Where should your lists live?'), [h('p', {}, t('Your lists always work offline. Pick where they are also saved.')), opts, ib],
       canCancel ? [{ label: t('Cancel') }] : [], { locked: !canCancel, brand: true });
@@ -875,40 +1011,81 @@
     if (!res) return t('No connection. Connect to the internet to sign in.');
     if (res.error === 'WRONG') return t('Wrong password. Please try again.');
     if (res.error === 'PAUSED') return tv('Too many tries. Please wait {n} minutes.', { n: res.minutes || 30 });
+    if (res.error === 'GUEST') return t('Lists are for owners and Office. Guests can\'t sign in here.');
+    if (res.error === 'PENDING') return t('Your account is still waiting for approval.');
+    if (res.error === 'OFF') return t('This account is turned off. Ask the admin.');
+    if (res.error === 'EXPIRED') return t('Open Lists again from the dashboard.');
     return t('Something went wrong. Please try again.');
   }
-  function doLogin(mode, url, user, code, errEl, btn) {
+  /* A sign-in answer from the sheet: keep the device's key and who it is, then load the lists. */
+  function signedIn(mode, url, res, user) {
+    var same = C && C.mode === mode && C.url === url && C.profile && res.profile && sameWho(C.profile, res.profile);
+    var keepLocal = C && (C.mode === 'local' || !C.mode) && mode !== 'embed';
+    C = { mode: mode, url: url, token: res.token, user: user || '', since: same ? (C.since || {}) : {}, lastSync: 0, profile: res.profile || {} };
+    if (!same) dropOtherSpaces(keepLocal);
+    saveConn(); saveData();
+    render(); afterProfile(); syncNow(true);
+  }
+  function sameWho(a, b) { return a.kind === b.kind && (a.unit || '') === (b.unit || '') && (a.name || '') === (b.name || ''); }
+  /* Different account on this device: forget lists that belong to other spaces. Lists made with
+     "This device only" are kept and go into the new account's first space. */
+  function dropOtherSpaces(keepLocal) {
+    var first = spaceKeys()[0] || '';
+    KINDS.forEach(function (k) {
+      for (var id in D[k]) {
+        var r = D[k][id];
+        if (keepLocal && first && (r.sp === 'local' || r.sp === 'admin') && !r.del) { r.sp = first; r._d = 1; continue; }
+        delete D[k][id];
+      }
+    });
+  }
+  function doLogin(mode, body, errEl, btn, label) {
     errEl.textContent = '';
     btn.disabled = true; btn.textContent = t('Signing in…');
-    post(url, { action: 'login', user: user, code: code, dev: DEV }).then(function (res) {
-      btn.disabled = false; btn.textContent = mode === 'own' ? t('Connect') : t('Sign in');
+    body.dev = DEV;
+    post(SHARED_URL, body).then(function (res) {
+      btn.disabled = false; btn.textContent = label;
       if (!res || !res.ok) { errEl.textContent = loginErr(res); return; }
-      var sameSheet = C && C.mode === mode && C.url === url;
-      C = { mode: mode, url: url, token: res.token, user: user, since: sameSheet ? (C.since || 0) : 0, lastSync: 0 };
-      saveConn();
-      /* Anything already on this phone is sent to the sheet and merged item by item. */
-      if (!sameSheet) markAllDirty();
-      closeModal(); render(); syncNow(true);
+      closeModal(); signedIn(mode, SHARED_URL, res, body.user);
     }, function () {
-      btn.disabled = false; btn.textContent = mode === 'own' ? t('Connect') : t('Sign in');
+      btn.disabled = false; btn.textContent = label;
       errEl.textContent = loginErr(null);
     });
   }
   function showSignIn(mode, canCancel) {
     if (mode === 'own') return showOwnSheet(canCancel);
+    if (mode === 'embed') return embedNotice();
+    var owner = mode === 'owner';
+    var fu0 = owner ? textField('si-unit', t('Unit'), (C && C.unit) || '', 'e.g. 302B') : null;
     var fu = textField('si-user', t('User ID'), (C && C.user) || '', '');
     fu.querySelector('input').setAttribute('autocomplete', 'username');
     var fp = pwField('si-pw');
     var err = h('p', { class: 'err', role: 'alert' });
-    var box = openModal(t('Sign in'), [h('p', {}, t('Sign in once on this device. It remembers you until you log out.')), err, fu, fp], [
+    var box = openModal(owner ? t('Paraiso II Owner or Office') : t('Paraiso II Admin Only'),
+      [h('p', {}, owner ? t('Use the same unit, user ID and password as Mi Paraiso. Office: unit Office.') : t('Sign in once on this device. It remembers you until you log out.')), err, fu0, fu, fp], [
       { label: t('Back'), onClick: function () { setTimeout(function () { showSetup(canCancel); }, 0); } },
       { label: t('Sign in'), kind: 'primary', id: 'si-go', onClick: function () {
           var code = fp.querySelector('input').value;
+          if (owner && !val(fu0)) { fu0.querySelector('input').focus(); return false; }
+          if (owner && !val(fu)) { fu.querySelector('input').focus(); return false; }
           if (!code.trim()) { fp.querySelector('input').focus(); return false; }
-          doLogin('shared', SHARED_URL, val(fu), code, err, box.querySelector('#si-go'));
+          var body = owner ? { action: 'loginOwner', unit: val(fu0), user: val(fu), code: code } : { action: 'login', user: val(fu), code: code };
+          doLogin(owner ? 'owner' : 'admin', body, err, box.querySelector('#si-go'), t('Sign in'));
           return false;
       } }
     ], { locked: true, brand: true });
+  }
+  function embedNotice() {
+    openModal(t('Lists'), h('p', {}, t('Open Lists again from the dashboard.')), [], { locked: true, brand: true });
+  }
+  /* Dashboard Lists button: trade the one-time code for a sign-in on this device. */
+  function redeem() {
+    var old = C && C.token;
+    post(SHARED_URL, { action: 'redeem', h: HANDOFF }).then(function (res) {
+      if (!res || !res.ok) { if (!(C && C.token)) embedNotice(); else afterProfile(); return; }
+      if (old) post(SHARED_URL, { action: 'logout', token: old }).catch(function () {});
+      signedIn('embed', SHARED_URL, res, '');
+    }, function () { if (C && C.token) { render(); syncNow(); } else embedNotice(); });
   }
   function showOwnSheet(canCancel) {
     var fu = textField('os-url', t('Web app link'), (C && C.mode === 'own' && C.url) || '', 'https://script.google.com/macros/s/…/exec', 'url');
@@ -937,14 +1114,19 @@
           var url = val(fu), key = fp.querySelector('input').value;
           if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { fu.querySelector('input').focus(); return false; }
           if (!key.trim()) { fp.querySelector('input').focus(); return false; }
-          doLogin('own', url, '', key, err, box.querySelector('#os-go'));
+          var btn = box.querySelector('#os-go'); err.textContent = ''; btn.disabled = true;
+          post(url, { action: 'login', user: '', code: key, dev: DEV }).then(function (res) {
+            btn.disabled = false;
+            if (!res || !res.ok) { err.textContent = loginErr(res); return; }
+            closeModal(); signedIn('own', url, res, '');
+          }, function () { btn.disabled = false; err.textContent = loginErr(null); });
           return false;
       } }
     ], { locked: true, noFocus: true });
   }
   function logoutModal() {
     closeModal();
-    openModal(t('Log out of this device?'), h('p', {}, t('Your lists stay on this phone. Sign in again to keep syncing.')), [
+    openModal(t('Log out of this device?'), h('p', {}, t('Your lists stay on this device. Sign in again to keep syncing.')), [
       { label: t('Cancel') },
       { label: t('Log out'), kind: 'danger', onClick: function () {
           var tok = C.token, url = C.url;
@@ -955,61 +1137,161 @@
     ]);
   }
 
-  /* ---------- sync with the Google Sheet ---------- */
+  /* ---------- owner sharing and Office choices ---------- */
+  /* What the sheet says this account needs: first-time questions, then load the right spaces. */
+  function afterProfile() {
+    var p = prof();
+    if (p.need === 'share') return firstShare();
+    if (p.need === 'office') return firstOffice();
+    render();
+  }
+  function applyProfile(res) {
+    if (!res || !res.ok || !res.profile) {
+      if (res && res.error === 'AUTH') authLost();
+      return false;
+    }
+    var before = spaceKeys().join('|');
+    C.profile = res.profile; saveConn();
+    var now = spaceKeys();
+    if (before !== now.join('|')) { // spaces changed (sharing on/off, Office choice): start those fresh from the sheet
+      KINDS.forEach(function (k) { for (var id in D[k]) if (now.indexOf(D[k][id].sp) === -1) delete D[k][id]; });
+      var s2 = {}; now.forEach(function (k2) { s2[k2] = before.split('|').indexOf(k2) !== -1 ? (C.since[k2] || 0) : 0; }); C.since = s2;
+      saveData(); saveConn();
+    }
+    render();
+    return true;
+  }
+  function refreshProfile() {
+    if (!C || !C.token || C.mode === 'local') return;
+    post(C.url, { action: 'profile', token: C.token }).then(function (res) { if (applyProfile(res)) { afterProfile(); syncNow(); } }, function () {});
+  }
+  function setShareNow(on) {
+    post(C.url, { action: 'setShare', token: C.token, share: on }).then(function (res) {
+      if (applyProfile(res)) { afterProfile(); syncNow(true); }
+      else toast(t('No connection. Try again when you are online.'), false);
+    }, function () { toast(t('No connection. Try again when you are online.'), false); });
+  }
+  function setOffice(shared, personal) {
+    post(C.url, { action: 'setOffice', token: C.token, shared: shared, personal: personal }).then(function (res) {
+      if (applyProfile(res)) { closeModal(); afterProfile(); syncNow(true); }
+      else toast(t('No connection. Try again when you are online.'), false);
+    }, function () { toast(t('No connection. Try again when you are online.'), false); });
+  }
+  /* Turning sharing on or off, from the first-time question or Configure (the rules agreed Nov 29, 2026). */
+  function askShare(on, fromConfig) {
+    var p = prof();
+    if (on && p.coShare === 'no') {
+      return openModal(t('Not shared yet'), h('p', {}, tv('{x} has sharing turned off, so your lists can\'t be shared until they turn it on. Your lists stay yours for now.', { x: p.coName || t('Your co-owner') })), [
+        { label: t('Cancel'), onClick: function () { if (!fromConfig) setTimeout(firstShare, 0); } },
+        { label: t('OK, turn mine on'), kind: 'primary', onClick: function () { setShareNow(true); } }]);
+    }
+    if (!on && p.coShare === 'yes' && !fromConfig) {
+      return openModal(t('Keep your lists separate?'), h('p', {}, tv('{x} is sharing their lists with you. If you say no, you get a separate list just for you that won\'t be shared.', { x: p.coName || t('Your co-owner') })), [
+        { label: t('Back'), onClick: function () { setTimeout(firstShare, 0); } },
+        { label: t('Yes, keep mine separate'), kind: 'primary', onClick: function () { setShareNow(false); } }]);
+    }
+    if (!on && fromConfig && p.share) {
+      return openModal(t('Stop sharing?'), h('p', {}, t('You keep a copy of everything. From then on, your copy and your co-owner\'s change separately.')), [
+        { label: t('Cancel') },
+        { label: t('Stop sharing'), kind: 'danger', onClick: function () { setShareNow(false); } }]);
+    }
+    setShareNow(on);
+  }
+  function firstShare() {
+    var p = prof();
+    if (p.coShare === 'yes') {
+      return openModal(t('Share lists?'), h('p', {}, tv('{x} is sharing their lists with you. Use the shared lists?', { x: p.coName || t('Your co-owner') })), [
+        { label: t('No'), onClick: function () { setTimeout(function () { askShare(false); }, 0); } },
+        { label: t('Yes, share'), kind: 'primary', onClick: function () { setShareNow(true); } }], { locked: true, brand: true });
+    }
+    var cb = h('input', { type: 'checkbox', id: 'fs-share' });
+    openModal(t('Welcome to Lists!'), [
+      h('p', {}, t('Your lists are yours. You can also share them with your co-owner.')),
+      h('div', { class: 'check' }, h('label', { for: 'fs-share' }, cb, p.coName ? tv('Share my lists with my co-owner ({x})', { x: p.coName }) : t('Share my lists with my co-owner'))),
+      h('p', {}, t('You can change this any time in Configure.'))], [
+      { label: t('Continue'), kind: 'primary', onClick: function () { var on = cb.checked; setTimeout(function () { askShare(on); }, 0); } }], { locked: true, brand: true });
+  }
+  function firstOffice() {
+    var a = h('input', { type: 'checkbox', id: 'fo-s', checked: true }), b = h('input', { type: 'checkbox', id: 'fo-p' });
+    var err = h('p', { class: 'err', role: 'alert' });
+    openModal(t('Welcome to Lists!'), [
+      h('p', {}, t('Pick the lists you want. You can have both.')), err,
+      h('div', { class: 'check' }, h('label', { for: 'fo-s' }, a, t('Shared Office lists (every Office user)'))),
+      h('div', { class: 'check' }, h('label', { for: 'fo-p' }, b, t('My personal lists (only me)'))),
+      h('p', {}, t('You can change this any time in Configure.'))], [
+      { label: t('Continue'), kind: 'primary', onClick: function () {
+          if (!a.checked && !b.checked) { err.textContent = t('Pick at least one.'); return false; }
+          setOffice(a.checked, b.checked); return false;
+      } }], { locked: true, brand: true });
+  }
+  function authLost() {
+    C.token = ''; saveConn();
+    if (EMBED) return embedNotice();
+    toast(t('Sign-in expired. Please sign in again.'), false); showSignIn(C.mode);
+  }
+
+  /* ---------- sync with the Google Sheet (one space at a time) ---------- */
   function post(url, body) {
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
-  function markAllDirty() { KINDS.forEach(function (k) { for (var id in D[k]) D[k][id]._d = 1; }); saveData(); }
+  function spaceKeys() { return ((C && C.profile && C.profile.spaces) || []).map(function (s) { return s.key; }); }
   function dirtyCount() { var n = 0; KINDS.forEach(function (k) { for (var id in D[k]) if (D[k][id]._d) n++; }); return n; }
   var syncing = false, syncAgain = false, syncTimer = null;
   function syncSoon() { clearTimeout(syncTimer); syncTimer = setTimeout(function () { syncNow(); }, 1500); }
   function syncNow(force) {
     if (!C || C.mode === 'local' || !C.token || !C.url) return;
+    var keys = spaceKeys();
+    if (!keys.length) return;
     if (syncing) { syncAgain = true; return; }
     if (!navigator.onLine && !force) { C.err = 'offline'; refreshStatus(); return; }
-    var sent = {}, recs = { lists: [], groups: [], items: [] };
-    KINDS.forEach(function (k) {
-      for (var id in D[k]) {
-        var r = D[k][id];
-        if (!r._d) continue;
-        var c = clone(r); delete c._d;
-        recs[k].push(c);
-        sent[k + ':' + id] = r.u;
-      }
-    });
     syncing = true; refreshStatus();
-    var conn = C;
-    post(conn.url, { action: 'sync', token: conn.token, since: conn.since || 0, recs: recs, user: conn.user || '' }).then(function (res) {
-      if (conn !== C) return;
-      if (!res || !res.ok) {
-        if (res && res.error === 'AUTH') { C.token = ''; saveConn(); toast(t('Sign-in expired. Please sign in again.'), false); showSignIn(C.mode); }
-        else C.err = 'server';
-        return;
-      }
-      /* Sent changes are done, unless they were changed again while sending. */
-      Object.keys(sent).forEach(function (key) {
-        var k = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
-        if (D[k][id] && D[k][id].u === sent[key]) delete D[k][id]._d;
+    var conn = C, i = 0;
+    function next() {
+      if (conn !== C) { syncing = false; return; }
+      if (i >= keys.length) { C.lastSync = Date.now(); C.err = ''; saveConn(); saveData(); renderSoft(); return done(); }
+      var space = keys[i++], sent = {}, recs = { lists: [], groups: [], items: [] };
+      KINDS.forEach(function (k) {
+        for (var id in D[k]) {
+          var r = D[k][id];
+          if (!r._d || r.sp !== space) continue;
+          var c = clone(r); delete c._d; delete c.sp;
+          recs[k].push(c);
+          sent[k + ':' + id] = r.u;
+        }
       });
-      applyIncoming(res);
-      C.since = res.now || C.since; C.lastSync = Date.now(); C.err = '';
-      saveConn(); saveData();
-      renderSoft();
-    }, function () { if (conn === C) C.err = 'offline'; }).then(function () {
+      post(conn.url, { action: 'sync', token: conn.token, space: space, since: (conn.since || {})[space] || 0, recs: recs, user: conn.user || '' }).then(function (res) {
+        if (conn !== C) return done();
+        if (!res || !res.ok) {
+          if (res && res.error === 'AUTH') { authLost(); return done(); }
+          if (res && res.error === 'SPACE') { refreshProfile(); return done(); }
+          C.err = 'server'; return done();
+        }
+        Object.keys(sent).forEach(function (key) {
+          var k = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
+          if (D[k][id] && D[k][id].u === sent[key]) delete D[k][id]._d;
+        });
+        applyIncoming(res, space);
+        if (!C.since || typeof C.since !== 'object') C.since = {};
+        C.since[space] = res.now || C.since[space] || 0;
+        next();
+      }, function () { if (conn === C) C.err = 'offline'; done(); });
+    }
+    function done() {
       syncing = false; refreshStatus();
       if (syncAgain) { syncAgain = false; syncSoon(); }
-    });
+    }
+    next();
   }
   /* Item-by-item merge: the newest change to each list, group or item wins. */
-  function applyIncoming(res) {
+  function applyIncoming(res, space) {
     var NUMS = ['u', 'del', 'done', 'shop', 'o', 's'];
     KINDS.forEach(function (k) {
       (res[k] || []).forEach(function (r) {
         NUMS.forEach(function (f) { if (f in r) r[f] = Number(r[f]) || 0; });
+        r.sp = space;
         var mine = D[k][r.id];
-        if (mine && mine._d && mine.u > r.u) return;
-        if (mine && !mine._d && mine.u > r.u) return;
+        if (mine && mine.u > r.u) return;
         D[k][r.id] = r;
         if (r.u > lastU) lastU = r.u;
       });
@@ -1021,13 +1303,23 @@
     closeMenu();
     var l = cur();
     var r = anchor.getBoundingClientRect();
-    var rows = allLists().map(function (x) {
+    var sps = ((C && C.profile && C.profile.spaces) || []), lastSp = null;
+    var rows = [];
+    allLists().forEach(function (x) {
+      if (sps.length > 1 && x.sp !== lastSp) {
+        lastSp = x.sp;
+        var sx = sps.filter(function (q) { return q.key === x.sp; })[0];
+        if (sx) rows.push(h('div', { class: 'mhead' }, U.lang === 'es' ? (sx.es || sx.label) : sx.label));
+      }
+      rows.push(menuRow(x));
+    });
+    function menuRow(x) {
       var open = itemsOf(x).filter(function (i) { return !i.done; }).length;
       var on = x.id === (l && l.id);
       return h('button', { type: 'button', role: 'menuitem', class: 'mi', 'aria-current': on ? 'true' : 'false',
         onclick: function () { U.active = x.id; draft = ''; saveUI(); closeMenu(); render(); document.getElementById('content').scrollTop = 0; } },
         h('span', { class: 'tick' }, on ? icon('check', 20) : null), h('span', { class: 'mname' }, lname(x, U.lang)), h('span', { class: 'cnt' }, open + ' ' + t('open')));
-    });
+    }
     var menu = h('div', { class: 'menu', role: 'menu', onclick: function (e) { e.stopPropagation(); } },
       rows.length ? rows : h('div', { class: 'empty' }, t('No lists yet.')),
       l ? [h('div', { class: 'mdiv' }),
@@ -1048,7 +1340,9 @@
     }
     return [
       h('div', { class: 'bar1' },
-        h('h1', { title: l ? lname(l, U.lang) : '' }, l ? lname(l, U.lang) : t('No lists')),
+        h('div', { class: 'ttl' },
+          h('h1', { title: l ? lname(l, U.lang) : '' }, l ? lname(l, U.lang) : t('No lists')),
+          h('button', { type: 'button', class: 'guidelink', onclick: guideModal }, '✨ ' + t('Guide'))),
         h('button', { type: 'button', class: 'barbtn outline', 'aria-haspopup': 'menu', onclick: function (e) { openMenu(e.currentTarget); } }, t('Lists'), icon('chev', 18)),
         h('button', { type: 'button', class: 'barbtn solid', onclick: newListModal }, t('+ List'))),
       h('div', { class: 'bar2' },
@@ -1153,9 +1447,13 @@
   render();
 
   /* ---------- start up ---------- */
-  if (!C) showSetup(false);
+  if (EMBED) {
+    if (HANDOFF) redeem();
+    else if (C && C.token) { afterProfile(); refreshProfile(); syncNow(); }
+    else embedNotice();
+  } else if (!C) showSetup(false);
   else if (C.mode !== 'local' && !C.token) showSignIn(C.mode);
-  else syncNow();
+  else { refreshProfile(); syncNow(); }
   window.addEventListener('online', function () { if (C) C.err = ''; syncNow(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncNow(); });
   setInterval(function () { if (document.visibilityState === 'visible') syncNow(); }, 120000);

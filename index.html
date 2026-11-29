@@ -299,13 +299,10 @@
   html.embed .addbar .inp::placeholder { color: #3e5f8a; }
   html.embed .addbar .btn.primary { background: #0f4a55; border-color: #0f4a55; color: #fff6df; }
   @media (max-width: 560px) { html.embed .app { border-left: 0; border-right: 0; border-radius: 16px 16px 0 0; } }
-  /* computers (Nov 29, 2026): the full photo looked blurry stretched across a wide screen, so wide screens use the sharp
-     La Palapa side pictures (a palm at each outer edge, shown about actual size) over a matching sunset-sky fill */
+  /* computers (Nov 29, 2026): wide sunset photo with a palm at each edge (bg-wide.jpg, made with Gemini) so the
+     palms frame the panel; phones keep the La Palapa sunset palm photo above */
   @media (min-width: 900px) {
-    html.embed body { background:
-      url("https://paraiso2.github.io/palapa/sunset-left.jpg") left bottom / auto 100% no-repeat,
-      url("https://paraiso2.github.io/palapa/sunset-right.jpg") right bottom / auto 100% no-repeat,
-      linear-gradient(180deg, #7b3ca7 0%, #a949a3 23%, #c75497 41%, #d55e7c 59%, #ef7b62 82%, #e98e55 94.5%, #5d2c59 95.5%, #622c5d 100%); }
+    html.embed body { background: #4a2350 url("bg-wide.jpg") center bottom / cover no-repeat; }
   }
   html.embed .act:disabled { opacity: 0.72; }
 </style>

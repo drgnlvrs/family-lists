@@ -255,6 +255,50 @@
   .brand h3 { margin: 0; }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* ===== Paradise look (Nov 29, 2026): inside the Mazatlán Dashboard only (html.embed).
+     Sunset palm photo behind a see-through frosted panel; list rows frosted cream with dark blue text.
+     The dashboard's Back to Dashboard bar floats over the top, so the panel starts below it. */
+  html.embed body { background: #3a2160 url("https://paraiso2.github.io/palapa/sunset-full.jpg") center 88% / cover no-repeat; }
+  html.embed .app {
+    margin-top: 72px; height: calc(100% - 72px); max-width: 560px;
+    background: rgba(10, 38, 52, 0.58); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(190, 220, 230, 0.5); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: none;
+  }
+  html.embed .topbar { background: transparent; color: #fff6df; padding-top: 12px; }
+  html.embed .bar1 h1, html.embed .act { color: #fff6df; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
+  html.embed .bar1 h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 1.55rem; }
+  html.embed .act svg { color: #9ff0e6; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+  html.embed .act { font-size: 0.78rem; font-weight: 800; }
+  html.embed .guidelink { margin-top: 5px; min-height: 26px; padding: 2px 11px; border-radius: 9px; background: #e2b25a; color: #3a2606; font-size: 0.78rem; }
+  html.embed .barbtn.outline, html.embed .barbtn.solid { background: rgba(29, 74, 92, 0.82); border: 1.5px solid #9fd0dc; color: #fff6df; }
+  html.embed .content { background: transparent; }
+  html.embed .shead { background: rgba(27, 85, 102, 0.8); border: 2px solid #e2b25a; border-bottom: 0; border-radius: 14px 14px 0 0; }
+  html.embed .stitle { color: #fff6df; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+  html.embed .pill { background: #fff6df; border-color: #fff6df; color: #123a6b; text-shadow: none; }
+  html.embed .shead .sbtn { color: #ffe3a3; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+  html.embed .shead .sbtn.boxed { text-shadow: none; border-width: 2px; }
+  html.embed .shead .sbtn.boxed:not([aria-label]) { background: #e2b25a; border-color: #e2b25a; color: #3a2606; }
+  html.embed .shead .sbtn.boxed:not([aria-label])[aria-pressed="true"] { background: #f3cf7e; border-color: #fff6df; }
+  html.embed .shead .sbtn.boxed[aria-label] { background: #2c8a8f; border-color: #2c8a8f; color: #fff; }
+  html.embed .shead .sbtn.boxed[aria-label][aria-pressed="true"] { background: #0f4a55; border-color: #ffe3a3; }
+  html.embed .items {
+    --ink: var(--row-ink); --ink2: var(--row-ink2);
+    background: rgba(253, 246, 231, 0.84); border: 2px solid #e2b25a; border-top: 0; border-radius: 0 0 14px 14px; overflow: hidden;
+  }
+  html.embed .item + .item { border-top: 1px solid rgba(201, 169, 106, 0.6); }
+  html.embed .itext { color: var(--row-ink); font-weight: 700; }
+  html.embed .done .itext { color: var(--row-ink2); font-weight: 600; }
+  html.embed .items .empty { color: var(--row-ink2); }
+  html.embed .chk input { border: 2.5px solid #2c6e8f; background-color: rgba(255, 255, 255, 0.92); }
+  html.embed .chk input:checked { background-color: #2c6e8f; border-color: #2c6e8f; }
+  html.embed .xbtn { color: #b42323; background: radial-gradient(circle, #fbe3e3 0 15px, transparent 16px); }
+  html.embed .emptyapp { background: rgba(253, 246, 231, 0.9); border: 2px solid #e2b25a; color: var(--row-ink); }
+  html.embed .addbar { background: rgba(247, 236, 212, 0.9); border-top: 0; }
+  html.embed .addbar .inp, html.embed .addbar .sel { background: #fffaf0; border: 2px solid #c9a96a; color: #123a6b; font-weight: 700; }
+  html.embed .addbar .inp::placeholder { color: #3e5f8a; }
+  html.embed .addbar .btn.primary { background: #0f4a55; border-color: #0f4a55; color: #fff6df; }
+  @media (max-width: 560px) { html.embed .app { border-left: 0; border-right: 0; border-radius: 16px 16px 0 0; } }
 </style>
 </head>
 <body>
@@ -460,7 +504,7 @@
      its language and light/dark; there is no setup screen and no install button there. Its storage is separate. */
   var QS = new URLSearchParams(location.search);
   var EMBED = QS.get('embed') === '1';
-  if (EMBED) { DKEY += '-e'; UKEY += '-e'; CKEY += '-e'; }
+  if (EMBED) { DKEY += '-e'; UKEY += '-e'; CKEY += '-e'; document.documentElement.classList.add('embed'); } // embed = Paradise look (CSS html.embed)
   var HANDOFF = (location.hash.match(/[#&]h=([a-f0-9]{64})/) || [])[1] || '';
   if (HANDOFF) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   /* D: every list, group and item, by id. Each record has u (last change time) and del (deleted).
@@ -505,6 +549,9 @@
       root.style.setProperty('--ink', 'hsl(219 72% ' + (20 + pos * 3.5) + '%)');
       root.style.setProperty('--ink2', 'hsl(219 48% ' + (32 + pos * 3.5) + '%)');
     }
+    // list rows in the dashboard's Paradise look are always cream, so their dark blue text follows Text shade in both modes
+    root.style.setProperty('--row-ink', 'hsl(219 72% ' + (20 + pos * 3.5) + '%)');
+    root.style.setProperty('--row-ink2', 'hsl(219 48% ' + (32 + pos * 3.5) + '%)');
     var tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.setAttribute('content', dark ? '#0f2a55' : '#0b4f94');
   }

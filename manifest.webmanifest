@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Family Lists",
+  "short_name": "Lists",
+  "description": "Shopping, meds and to-do lists that work offline and sync to a Google Sheet.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf2fb",
+  "theme_color": "#0b4f94",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

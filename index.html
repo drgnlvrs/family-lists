@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Lists</title>
+<meta name="theme-color" content="#0b4f94">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Phone app shell: blue app bar on top, scrolling lists in the middle, fixed add bar at the bottom. */
+  :root {
+    --bg: #eaf2fb;
+    --card: #ffffff;
+    --field: #ffffff;
+    --head: #d6e6f8;
+    --line: #c3d4ec;
+    --line-strong: #8fa9d1;
+    --accent: #0b62a8;
+    --accent-text: #0b62a8;
+    --danger: #a3262f;
+    --bar: #0b4f94;
+    --overlay: rgba(21, 58, 128, 0.5);
+    --ink: hsl(219 72% 30%);
+    --ink2: hsl(219 48% 42%);
+    --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: light;
+  }
+  :root[data-mode="dark"] {
+    --bg: #0a1730;
+    --card: #112447;
+    --field: #0c1c3a;
+    --head: #1a3563;
+    --line: #2a477b;
+    --line-strong: #5a7db5;
+    --accent: #1f7ac9;
+    --accent-text: #8fcbff;
+    --danger: #ff9ba2;
+    --bar: #0f2a55;
+    --overlay: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: var(--root-fs, 17px); height: 100%; }
+  body {
+    height: 100%; margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 1rem; line-height: 1.35;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, textarea { font-family: var(--font); }
+  :focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+
+  .app {
+    height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column;
+    background: var(--bg); position: relative; overflow: hidden;
+  }
+  @media (min-width: 560px) { .app { box-shadow: 0 0 0 1px var(--line), 0 10px 40px rgba(0, 0, 0, 0.18); } }
+
+  /* app bar */
+  .topbar { flex: none; background: var(--bar); color: #fff; padding: 10px 14px 6px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  .bar1 { display: flex; align-items: center; gap: 8px; }
+  .bar1 h1 {
+    flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.3rem; font-weight: 800; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .barbtn {
+    flex: none; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 0.95rem; font-weight: 800;
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .barbtn.outline { background: transparent; border: 2px solid #fff; color: #fff; }
+  .barbtn.solid { background: #fff; border: 2px solid #fff; color: var(--bar); }
+  .bar2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-top: 6px; }
+  .act {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 56px; padding: 4px 1px; background: none; border: none; border-radius: 10px;
+    color: #fff; font-size: 0.7rem; font-weight: 700; cursor: pointer; text-align: center; line-height: 1.15;
+  }
+  .act:disabled { opacity: 0.5; cursor: default; }
+  .act:not(:disabled):active { background: rgba(255, 255, 255, 0.16); }
+
+  /* scrolling area */
+  .stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+  .content { flex: 1 1 auto; overflow-y: auto; padding: 4px 14px 24px; -webkit-overflow-scrolling: touch; }
+
+  .btn {
+    min-height: 44px; padding: 0 14px; border-radius: 10px;
+    border: 1.5px solid var(--line-strong); background: var(--field); color: var(--ink);
+    font-size: 0.92rem; font-weight: 800; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: var(--danger); border-color: var(--danger); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+
+  /* sections */
+  .section { margin-top: 14px; }
+  .shead {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--head); border: 1px solid var(--line); border-radius: 12px 12px 0 0;
+    min-height: 3.1rem; padding: 4px 6px 4px 14px;
+  }
+  .stitle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 1.04rem; font-weight: 800; }
+  .stitle .name { overflow-wrap: anywhere; }
+  .pill {
+    padding: 2px 9px; border-radius: 12px; background: var(--field); border: 1px solid var(--line-strong);
+    color: var(--ink); font-size: 0.76rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .sbtn {
+    flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+    background: none; border: 1.5px solid transparent; border-radius: 10px;
+    color: var(--accent-text); font-size: 0.86rem; font-weight: 800; cursor: pointer;
+  }
+  .sbtn.boxed { background: var(--field); border-color: var(--line-strong); min-height: 40px; min-width: 42px; }
+  .sbtn.boxed[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .items { background: var(--card); border: 1px solid var(--line); border-top: none; border-radius: 0 0 12px 12px; }
+  .item { display: flex; align-items: center; min-height: 3.1rem; padding: 0 2px 0 2px; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .chk { flex: none; width: max(44px, 2.8rem); height: max(44px, 2.8rem); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .chk input {
+    -webkit-appearance: none; appearance: none; margin: 0; width: 1.5rem; height: 1.5rem; border-radius: 7px;
+    border: 2px solid var(--accent-text); background: var(--field) center / 80% 80% no-repeat; cursor: pointer;
+  }
+  .chk input:checked {
+    background-color: var(--accent); border-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  }
+  .itext {
+    flex: 1 1 auto; min-width: 0; background: none; border: none; padding: 10px 6px 10px 2px; text-align: left;
+    color: var(--ink); font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; cursor: pointer;
+  }
+  .done .itext { color: var(--ink2); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .xbtn { flex: none; width: max(44px, 2.6rem); height: max(44px, 2.6rem); display: flex; align-items: center; justify-content: center; background: none; border: none; color: var(--danger); cursor: pointer; border-radius: 10px; }
+  .empty { padding: 14px 16px; color: var(--ink2); font-weight: 700; font-size: 0.92rem; }
+  .emptyapp { margin-top: 24px; padding: 24px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; text-align: center; color: var(--ink2); font-weight: 700; }
+
+  /* toast */
+  .toast {
+    position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 5;
+    display: flex; align-items: center; gap: 12px; padding: 4px 6px 4px 14px;
+    background: #0f2c5c; color: #fff; border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    font-size: 0.92rem; font-weight: 700; min-height: 48px;
+  }
+  .toast[hidden] { display: none; }
+  .toast span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .toast button { flex: none; min-height: 44px; padding: 0 10px; background: none; border: none; color: #9bd0ff; font-weight: 800; font-size: 0.95rem; text-decoration: underline; cursor: pointer; }
+
+  /* add bar */
+  .addbar {
+    flex: none; background: var(--card); border-top: 1px solid var(--line-strong);
+    padding: 10px 14px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .addbar:empty { display: none; }
+  .addform { display: flex; flex-wrap: wrap; gap: 8px; }
+  .inp, .sel {
+    min-width: 0; height: 48px; padding: 0 12px; border-radius: 10px;
+    border: 1.5px solid var(--line-strong); background: var(--field); color: var(--ink);
+    font-family: var(--font); font-size: max(16px, 1rem);
+  }
+  .inp::placeholder { color: var(--ink2); opacity: 1; }
+  .addform .inp { flex: 1 1 7rem; }
+  .addform .sel { flex: 1 1 6rem; font-weight: 700; }
+  .addform .btn { height: 48px; flex: none; }
+
+  /* menu */
+  .menuov { position: fixed; inset: 0; z-index: 20; }
+  .menu {
+    position: fixed; min-width: 250px; max-width: calc(100vw - 16px); max-height: 70%; overflow-y: auto;
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; padding: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  }
+  .mi {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 10px;
+    background: none; border: none; border-radius: 10px; color: var(--ink); font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer;
+  }
+  .mi[aria-current="true"] { background: var(--head); }
+  .mi .tick { flex: none; width: 20px; display: inline-flex; color: var(--accent-text); }
+  .mi .mname { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .mi .cnt { flex: none; font-size: 0.8rem; color: var(--ink2); font-weight: 700; }
+  .mi.danger { color: var(--danger); }
+  .mdiv { height: 1px; background: var(--line); margin: 6px 4px; }
+
+  /* modal */
+  .overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 30; }
+  .modal { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
+  .modal h3 { margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; }
+  .modal p { margin: 0 0 12px; color: var(--ink2); font-weight: 700; font-size: 0.92rem; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field label, .field .lbl { font-size: 0.86rem; font-weight: 800; }
+  .field .inp, .field .sel { width: 100%; }
+  .check { margin-bottom: 12px; font-weight: 700; font-size: 0.92rem; }
+  .check label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+  .check input { margin: 0; width: 26px; height: 26px; accent-color: var(--accent); }
+  .chiplabel { margin: 4px 0 6px; font-size: 0.86rem; font-weight: 800; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1.5px solid var(--accent-text); background: var(--field); color: var(--accent-text); font-size: 0.92rem; font-weight: 800; cursor: pointer; }
+  .mbtns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button {
+    min-height: 48px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--field);
+    color: var(--ink); font-size: 0.92rem; font-weight: 800; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .range { width: 100%; accent-color: var(--accent); height: 44px; margin: 0; }
+  .rlabels { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 800; color: var(--ink2); }
+  .preview { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+  .preview div { padding: 4px 0; font-weight: 600; }
+  .preview .struck { color: var(--ink2); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+  /* data / sign-in */
+  .databox { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .databox .dl { font-weight: 800; }
+  .databox .ds { color: var(--ink2); font-weight: 700; font-size: 0.86rem; margin-top: 2px; }
+  .databox .mbtns { justify-content: flex-start; }
+  .opt {
+    display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 12px 14px; min-height: 56px;
+    background: var(--field); border: 1.5px solid var(--line-strong); border-radius: 12px; color: var(--ink); cursor: pointer;
+  }
+  .opt b { display: block; font-size: 1rem; font-weight: 800; }
+  .opt span { display: block; margin-top: 2px; color: var(--ink2); font-size: 0.86rem; font-weight: 700; }
+  .err { color: var(--danger); font-weight: 800; font-size: 0.92rem; margin: 0 0 10px; }
+  .steps { margin: 0 0 12px; padding-left: 1.3rem; color: var(--ink); font-size: 0.9rem; font-weight: 600; }
+  .steps li { margin-bottom: 6px; }
+  .steps a, .modal a { color: var(--accent-text); font-weight: 800; }
+  .eyebtn { position: absolute; right: 4px; top: 2px; }
+  .pwwrap { position: relative; }
+  .pwwrap .inp { padding-right: 52px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .brand img { width: 44px; height: 44px; }
+  .brand h3 { margin: 0; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="topbar" class="topbar"></header>
+  <div class="stage">
+    <main id="content" class="content"></main>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+  <footer id="addbar" class="addbar"></footer>
+</div>
+
+<script>
+(function () {
+  /* The shared sheet's web app link (our shared Google Sheet). Set once at setup. */
+  var SHARED_URL = 'https://script.google.com/macros/s/AKfycbwzHQ5ZxWeslDyCIe-IB7Fys05pNKe88-xv8ROxIkNpBSAc9xceAc2XciMLPpwmmtld/exec';
+
+  var DKEY = 'fl-data-v1', UKEY = 'fl-ui-v1', PKEY = 'fl-prefs-v1', CKEY = 'fl-conn-v1', VKEY = 'fl-dev-v1';
+  var SECTIONS = [['Meat', 'Carne'], ['Produce', 'Frutas'], ['Vegetables', 'Verduras'], ['Dairy', 'Lácteos'], ['Bread', 'Pan'], ['Cereal', 'Cereal'],
+    ['Pharmacy', 'Farmacia'], ['Pantry', 'Despensa'], ['Frozen', 'Congelados'], ['Drinks', 'Bebidas'], ['Snacks', 'Botanas'], ['Household', 'Hogar']];
+  var SUGGESTED = [['Seafood', 'Mariscos']];
+  var SIZES = { sm: 15, md: 17, lg: 20, xl: 23 };
+  var KINDS = ['lists', 'groups', 'items'];
+
+  /* Screen text in Spanish. {n} and {x} are filled in. */
+  var UI = { es: {
+    'Lists': 'Listas', '+ List': '+ Lista', 'Undo': 'Deshacer', 'Show all': 'Ver todo', '+ Group': '+ Grupo', 'Configure': 'Ajustes',
+    'No lists': 'Sin listas', 'Add an item': 'Agregar un artículo', 'Add': 'Agregar', 'No group': 'Sin grupo', 'Items': 'Artículos',
+    'open': 'pendientes', 'hidden': 'ocultos', 'empty': 'vacío', 'Edit': 'Editar',
+    'Hide checked items': 'Ocultar marcados', 'Show checked items': 'Mostrar marcados',
+    'Everything here is checked and hidden.': 'Todo aquí está marcado y oculto.',
+    'No items in this group.': 'No hay artículos en este grupo.',
+    'Nothing here yet. Add the first item below.': 'Aún no hay nada. Agrega el primer artículo abajo.',
+    'Rename this list': 'Cambiar nombre de la lista', 'Delete this list': 'Eliminar esta lista', 'No lists yet.': 'Aún no hay listas.',
+    'No lists yet. Tap "+ List" to make one.': 'Aún no hay listas. Toca "+ Lista" para crear una.',
+    'Loading your lists…': 'Cargando tus listas…',
+    'Cancel': 'Cancelar', 'Save': 'Guardar', 'Done': 'Listo', 'Close': 'Cerrar', 'Remove': 'Quitar', 'Reset': 'Restablecer',
+    'English': 'Inglés', 'Español': 'Español', 'Group': 'Grupo', 'English name': 'Nombre en inglés',
+    'New list': 'Nueva lista', 'List name': 'Nombre de la lista', 'For example: Pool supplies': 'Por ejemplo: Cosas para la alberca',
+    'Start with store sections': 'Empezar con secciones de tienda',
+    'Adds Meat, Produce, Vegetables, Dairy, Bread, Cereal, Pharmacy, Pantry, Frozen, Drinks, Snacks and Household. You can change them later.':
+      'Agrega Carne, Frutas, Verduras, Lácteos, Pan, Cereal, Farmacia, Despensa, Congelados, Bebidas, Botanas y Hogar. Puedes cambiarlas después.',
+    'Create list': 'Crear lista', 'Rename list': 'Cambiar nombre de la lista',
+    'Delete "{x}"?': '¿Eliminar "{x}"?', 'Keep list': 'Conservar lista', 'Delete list': 'Eliminar lista',
+    'This removes the list and its {n} items. You can undo it right after.': 'Esto quita la lista y sus {n} artículos. Puedes deshacerlo enseguida.',
+    'Add a group to {x}': 'Agregar un grupo a {x}', 'Or type your own group': 'O escribe tu propio grupo', 'Group name': 'Nombre del grupo',
+    'Store sections': 'Secciones de tienda', 'Suggested': 'Sugeridos', 'Add group': 'Agregar grupo',
+    'Edit group': 'Editar grupo', 'Delete group': 'Eliminar grupo', 'Keep group': 'Conservar grupo',
+    'Delete group "{x}"?': '¿Eliminar el grupo "{x}"?',
+    'The group goes away and its {n} items move to "No group". You can undo it right after.': 'El grupo se quita y sus {n} artículos pasan a "Sin grupo". Puedes deshacerlo enseguida.',
+    'The group is empty. You can undo it right after.': 'El grupo está vacío. Puedes deshacerlo enseguida.',
+    'Edit item': 'Editar artículo',
+    'Show checked items everywhere?': '¿Mostrar los marcados en todas partes?',
+    'This turns off Hide in {n} categories of "{x}", so every checked item appears again.': 'Esto apaga Ocultar en {n} categorías de "{x}", así todos los marcados vuelven a aparecer.',
+    'Text size': 'Tamaño del texto', 'Text shade': 'Tono del texto', 'Darker': 'Más oscuro', 'Lighter': 'Más claro', 'Appearance': 'Apariencia',
+    'Light': 'Claro', 'Dark': 'Oscuro', 'Auto': 'Auto', 'Chicken thighs': 'Muslos de pollo', 'Ground beef': 'Carne molida',
+    'Where your lists are saved': 'Dónde se guardan tus listas',
+    'Our shared Google Sheet': 'Nuestra hoja de Google compartida', 'My own Google Sheet': 'Mi propia hoja de Google', 'This phone only': 'Solo este teléfono',
+    'Sync now': 'Sincronizar', 'Change': 'Cambiar', 'Log out': 'Cerrar sesión',
+    'Synced {x}': 'Sincronizado {x}', 'Not synced yet': 'Aún no sincronizado', '{n} changes waiting to sync': '{n} cambios por sincronizar',
+    'Offline. Changes are saved on this phone and sync when you are back online.': 'Sin conexión. Los cambios se guardan en el teléfono y se sincronizan al volver la conexión.',
+    'Signed out. Sign in to sync.': 'Sesión cerrada. Inicia sesión para sincronizar.',
+    'Everything is saved on this phone only.': 'Todo se guarda solo en este teléfono.',
+    'Syncing…': 'Sincronizando…',
+    'Where should your lists live?': '¿Dónde deben vivir tus listas?',
+    'Your lists always work offline. Pick where they are also saved.': 'Tus listas siempre funcionan sin conexión. Elige dónde se guardan también.',
+    'Shared with family. Sign in with your Mazatlán Dashboard password.': 'Compartida con la familia. Inicia sesión con tu contraseña del Mazatlán Dashboard.',
+    'Your own sheet, for sharing with your own family.': 'Tu propia hoja, para compartir con tu familia.',
+    'No sheet. Nothing leaves this phone.': 'Sin hoja. Nada sale de este teléfono.',
+    'Sign in': 'Iniciar sesión', 'User ID': 'Usuario', 'Password': 'Contraseña', 'Back': 'Atrás', 'Show password': 'Mostrar contraseña',
+    'Sign in once on this device. It remembers you until you log out.': 'Inicia sesión una vez en este dispositivo. Te recuerda hasta que cierres sesión.',
+    'Wrong password. Please try again.': 'Contraseña incorrecta. Inténtalo de nuevo.',
+    'Too many tries. Please wait {n} minutes.': 'Demasiados intentos. Espera {n} minutos.',
+    'No connection. Connect to the internet to sign in.': 'Sin conexión. Conéctate a internet para iniciar sesión.',
+    'Something went wrong. Please try again.': 'Algo salió mal. Inténtalo de nuevo.',
+    'Signing in…': 'Iniciando sesión…',
+    'Connect your own sheet': 'Conecta tu propia hoja', 'Web app link': 'Enlace de la aplicación web', 'Access key': 'Clave de acceso',
+    'Copy script': 'Copiar script', 'Script copied.': 'Script copiado.', 'Connect': 'Conectar',
+    'Copy was blocked. Open the script link and copy it from there.': 'No se pudo copiar. Abre el enlace del script y cópialo desde ahí.',
+    'Removed "{x}".': 'Se quitó "{x}".', 'Undid: {x}': 'Deshecho: {x}', '"{x}" is already on the list.': '"{x}" ya está en la lista.',
+    '"{x}" is back on the list.': '"{x}" volvió a la lista.', 'Deleted list "{x}".': 'Se eliminó la lista "{x}".', 'Deleted group "{x}".': 'Se eliminó el grupo "{x}".',
+    'Sign-in expired. Please sign in again.': 'La sesión venció. Inicia sesión de nuevo.',
+    'Log out of this device?': '¿Cerrar sesión en este dispositivo?',
+    'Your lists stay on this phone. Sign in again to keep syncing.': 'Tus listas se quedan en el teléfono. Inicia sesión de nuevo para seguir sincronizando.',
+    'Get the app': 'Obtener la app', 'App installed': 'App instalada', 'Got it': 'Entendido',
+    'Install Family Lists': 'Instalar Family Lists',
+    'Open your browser\'s menu (⋮, top right).': 'Abre el menú del navegador (⋮, arriba a la derecha).',
+    'Tap Install app or Add to Home screen, then Install.': 'Toca Instalar app o Agregar a pantalla de inicio y luego Instalar.',
+    'It appears with your apps as "Lists".': 'Aparece con tus apps como "Lists".',
+    'On iPhone: tap Share, then Add to Home Screen.': 'En iPhone: toca Compartir y luego Agregar a inicio.',
+    'Already installed? Open it from your home screen or app list.': '¿Ya la instalaste? Ábrela desde tu pantalla de inicio o lista de apps.',
+    'Installed. Find "Lists" with your apps.': 'Instalada. Busca "Lists" entre tus apps.'
+  } };
+
+  /* ---------- install ("Get the app"), like the dashboard ---------- */
+  var installEvt = null;
+  function isInstalled() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', function () { installEvt = null; try { toast(t('Installed. Find "Lists" with your apps.'), false); } catch (x) {} });
+  function installSteps(after) {
+    openModal(t('Install Family Lists'), [h('ol', { class: 'steps' },
+      h('li', {}, t('Open your browser\'s menu (⋮, top right).')),
+      h('li', {}, t('Tap Install app or Add to Home screen, then Install.')),
+      h('li', {}, t('It appears with your apps as "Lists".'))),
+      h('p', {}, t('On iPhone: tap Share, then Add to Home Screen.')),
+      h('p', {}, t('Already installed? Open it from your home screen or app list.'))], [{ label: t('Got it'), kind: 'primary', onClick: function () { if (after) setTimeout(after, 0); } }], { noFocus: true, locked: !!after });
+  }
+  function getApp(after) {
+    if (installEvt) {
+      var ev = installEvt; installEvt = null;
+      ev.prompt();
+      (ev.userChoice || Promise.resolve()).then(function () { if (after) after(); }, function () { if (after) after(); });
+    } else installSteps(after);
+  }
+  /* The button: hidden inside the installed app, "Get the app" everywhere else. */
+  function installButton(after) {
+    if (isInstalled()) return null;
+    return h('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-top:4px', onclick: function () { getApp(after); } }, '⬇ ' + t('Get the app'));
+  }
+  var LANGNAME = { en: 'English', es: 'Español' };
+
+  function uid(p) { return (p || 'x') + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 8); }
+  function cmp(a, b, lang) { return a.localeCompare(b, lang || undefined, { sensitivity: 'base', numeric: true }); }
+  function clone(o) { return o ? JSON.parse(JSON.stringify(o)) : null; }
+
+  var ICONS = {
+    chev: '<path d="M6 9l6 6 6-6"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>',
+    sliders: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/>'
+  };
+  function icon(name, size) {
+    var s = document.createElement('span');
+    size = size || 22;
+    s.style.display = 'inline-flex';
+    s.innerHTML = '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+    return s;
+  }
+
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === false || v == null) return;
+      if (k === 'class') e.className = v;
+      else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, '');
+      else e.setAttribute(k, v);
+    });
+    (function add(list) {
+      list.forEach(function (kid) {
+        if (kid == null || kid === false) return;
+        if (Array.isArray(kid)) return add(kid);
+        e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+      });
+    })(Array.prototype.slice.call(arguments, 2));
+    return e;
+  }
+
+  /* ---------- saved state ---------- */
+  function readJSON(k, dflt) {
+    try { var raw = localStorage.getItem(k); if (raw) { var v = JSON.parse(raw); if (v) return v; } } catch (e) {}
+    return dflt;
+  }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  /* D: every list, group and item, by id. Each record has u (last change time) and del (deleted).
+     _d marks a change this phone has not sent to the sheet yet. */
+  var D = readJSON(DKEY, null) || { lists: {}, groups: {}, items: {} };
+  KINDS.forEach(function (k) { if (!D[k]) D[k] = {}; });
+  /* U: this device's view: language, overrides, hidden-checked switches, last list viewed. */
+  var U = readJSON(UKEY, null) || { lang: 'en', slang: {}, hide: {}, active: '' };
+  if (!U.slang) U.slang = {};
+  if (!U.hide) U.hide = {};
+  /* C: where data lives. null = not chosen yet. */
+  var C = readJSON(CKEY, null);
+  var DEV = localStorage.getItem(VKEY);
+  if (!DEV) { DEV = uid('d') + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(VKEY, DEV); } catch (e) {} }
+
+  function saveData() { writeJSON(DKEY, D); }
+  function saveUI() { writeJSON(UKEY, U); }
+  function saveConn() { writeJSON(CKEY, C); }
+
+  var DEFAULT_PREFS = { size: 'md', shade: 3, mode: 'light' };
+  var P = Object.assign({}, DEFAULT_PREFS, readJSON(PKEY, {}));
+  function savePrefs() { writeJSON(PKEY, P); }
+  function applyPrefs() {
+    var root = document.documentElement;
+    var dark = P.mode === 'dark' || (P.mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-mode', dark ? 'dark' : 'light');
+    root.style.setProperty('--root-fs', (SIZES[P.size] || 17) + 'px');
+    var pos = Number(P.shade);
+    if (dark) {
+      root.style.setProperty('--ink', 'hsl(215 70% ' + (80 + pos * 3.3) + '%)');
+      root.style.setProperty('--ink2', 'hsl(215 50% ' + (68 + pos * 3.3) + '%)');
+    } else {
+      root.style.setProperty('--ink', 'hsl(219 72% ' + (20 + pos * 3.5) + '%)');
+      root.style.setProperty('--ink2', 'hsl(219 48% ' + (32 + pos * 3.5) + '%)');
+    }
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', dark ? '#0f2a55' : '#0b4f94');
+  }
+  applyPrefs();
+  if (window.matchMedia) {
+    try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (P.mode === 'auto') applyPrefs(); }); } catch (e) {}
+  }
+
+  var draft = '';
+  var history = [];
+  var modalEl = null;
+  var menuEl = null;
+  var toastTimer = null;
+  var tx = null;
+
+  /* ---------- text in the right language ---------- */
+  function t(key, lang, vars) {
+    lang = lang || U.lang;
+    var s = (lang === 'es' && UI.es[key]) || key;
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(vars[k]); });
+    return s;
+  }
+  function tv(key, vars) { return t(key, null, vars); }
+  function lname(l, lang) { return (lang === 'es' && l.es) ? l.es : l.name; }
+  function gname(g, lang) { return (lang === 'es' && g.es) ? g.es : g.name; }
+  function iname(it, lang) { return (lang === 'es' && it.es) ? it.es : it.text; }
+  function skey(l, g) { return g ? 'g:' + g.id : 'l:' + l.id; }
+  function secLang(l, g) { return U.slang[skey(l, g)] || U.lang; }
+
+  /* ---------- records ---------- */
+  function live(kind) { var o = D[kind], out = []; for (var id in o) if (!o[id].del) out.push(o[id]); return out; }
+  function allLists() { return live('lists').sort(function (a, b) { return (a.o || 0) - (b.o || 0) || cmp(a.name, b.name); }); }
+  function groupsOf(l) { return live('groups').filter(function (g) { return g.lid === l.id; }); }
+  function itemsOf(l) { return live('items').filter(function (i) { return i.lid === l.id; }); }
+  function cur() {
+    var ls = allLists();
+    return ls.filter(function (x) { return x.id === U.active; })[0] || ls[0];
+  }
+  function sortedGroups(l) { return groupsOf(l).sort(function (a, b) { return cmp(gname(a, U.lang), gname(b, U.lang), U.lang); }); }
+  function sortedItems(items, lang) {
+    return items.slice().sort(function (a, b) { return ((a.done ? 1 : 0) - (b.done ? 1 : 0)) || cmp(iname(a, lang), iname(b, lang), lang); });
+  }
+  function hasGroup(l, gid) { var g = gid && D.groups[gid]; return !!(g && !g.del && g.lid === l.id); }
+
+  var lastU = 0;
+  function stamp() { var n = Date.now(); if (n <= lastU) n = lastU + 1; lastU = n; return n; }
+  /* Every change goes through put(): it remembers the before-picture for Undo and marks it for sync. */
+  function put(kind, rec) {
+    var key = kind + ':' + rec.id;
+    if (tx && !(key in tx.recs)) tx.recs[key] = clone(D[kind][rec.id] || null);
+    rec.u = stamp();
+    rec._d = 1;
+    if (C && C.user) rec.by = C.user;
+    D[kind][rec.id] = rec;
+  }
+  function edit(kind, rec, changes) { var r = clone(rec); delete r._d; Object.assign(r, changes); put(kind, r); return r; }
+
+  /* ---------- undo history and toast ---------- */
+  function toast(msg, withUndo) {
+    var el = document.getElementById('toast');
+    el.replaceChildren(h('span', {}, msg), (withUndo !== false && history.length) ? h('button', { type: 'button', onclick: undoStep }, t('Undo')) : null);
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 6000);
+  }
+  /* No limit: every change since the app was opened can be stepped back. */
+  function mutate(label, fn, toastMsg) {
+    tx = { label: label, recs: {}, ui: JSON.stringify(U) };
+    try { fn(); } finally {
+      var step = tx; tx = null;
+      if (Object.keys(step.recs).length || step.ui !== JSON.stringify(U)) history.push(step);
+    }
+    saveData(); saveUI(); render();
+    if (toastMsg) toast(toastMsg);
+    syncSoon();
+  }
+  function undoStep() {
+    var step = history.pop();
+    if (!step) return;
+    Object.keys(step.recs).forEach(function (key) {
+      var kind = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
+      var before = step.recs[key];
+      var now = D[kind][id];
+      if (before) { var r = clone(before); delete r._d; put(kind, r); }
+      else if (now) { var g = clone(now); g.del = 1; put(kind, g); }
+    });
+    var prevActive = U.active;
+    U = JSON.parse(step.ui);
+    if (!U.active || !D.lists[U.active] || D.lists[U.active].del) U.active = prevActive;
+    saveData(); saveUI(); render();
+    toast(tv('Undid: {x}', { x: step.label }), false);
+    syncSoon();
+  }
+
+  /* ---------- actions ---------- */
+  function addItem(l, text, gid) {
+    text = (text || '').trim();
+    if (!text) return;
+    gid = gid || '';
+    var lower = text.toLowerCase();
+    var dup = itemsOf(l).filter(function (i) {
+      return (i.gid || '') === gid && (i.text.toLowerCase() === lower || (i.es || '').toLowerCase() === lower);
+    })[0];
+    if (dup && !dup.done) { toast(tv('"{x}" is already on the list.', { x: iname(dup, U.lang) }), false); return; }
+    draft = '';
+    if (dup) mutate('"' + dup.text + '"', function () { edit('items', dup, { done: 0 }); }, tv('"{x}" is back on the list.', { x: iname(dup, U.lang) }));
+    /* Spanish is left blank: the sheet fills it in (now if online, otherwise at the next sync). */
+    else mutate('"' + text + '"', function () { put('items', { id: uid('i'), lid: l.id, gid: gid, text: text, es: '', done: 0, del: 0 }); });
+    var i = document.getElementById('new-item');
+    if (i) i.focus();
+  }
+  function removeItem(l, it) {
+    mutate('"' + it.text + '"', function () { edit('items', it, { del: 1 }); }, tv('Removed "{x}".', { x: iname(it, U.lang) }));
+  }
+  function addGroup(l, name, es) {
+    name = (name || '').trim();
+    if (!name) return false;
+    var lower = name.toLowerCase();
+    if (groupsOf(l).some(function (g) { return g.name.toLowerCase() === lower || (g.es || '').toLowerCase() === lower; })) return false;
+    mutate('+ "' + name + '"', function () { put('groups', { id: uid('g'), lid: l.id, name: name, es: es || '', del: 0 }); });
+    return true;
+  }
+  function toggleHide(l, g) {
+    var k = skey(l, g);
+    var on = !U.hide[k];
+    mutate((on ? t('Hide checked items') : t('Show checked items')) + ': ' + (g ? gname(g, U.lang) : lname(l, U.lang)), function () {
+      if (on) U.hide[k] = 1; else delete U.hide[k];
+    });
+  }
+  function hiddenCount(l) {
+    if (!l) return 0;
+    return groupsOf(l).filter(function (g) { return U.hide[skey(l, g)]; }).length + (U.hide[skey(l, null)] ? 1 : 0);
+  }
+  /* The top button sets every category. A category's own button then overrides the top. */
+  function toggleGlobalLang() {
+    var nxt = U.lang === 'en' ? 'es' : 'en';
+    mutate(LANGNAME[nxt], function () { U.lang = nxt; U.slang = {}; });
+  }
+  function toggleSecLang(l, g) {
+    var nxt = secLang(l, g) === 'en' ? 'es' : 'en';
+    mutate((g ? gname(g, U.lang) : t('No group')) + ': ' + LANGNAME[nxt], function () { U.slang[skey(l, g)] = nxt; });
+  }
+
+  /* ---------- modal ---------- */
+  function closeModal() { if (modalEl) { modalEl.remove(); modalEl = null; } }
+  function openModal(title, nodes, buttons, opts) {
+    closeModal();
+    opts = opts || {};
+    var box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+      opts.brand ? h('div', { class: 'brand' }, h('img', { src: 'icon-192.png', alt: '' }), h('h3', {}, title)) : h('h3', {}, title),
+      nodes,
+      h('div', { class: 'mbtns' }, buttons.map(function (b) {
+        return h('button', {
+          type: 'button', class: 'btn ' + (b.kind || ''), id: b.id || null,
+          onclick: function () { if (b.onClick && b.onClick() === false) return; closeModal(); }
+        }, b.label);
+      })));
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'password' || e.target.type === 'url')) {
+        e.preventDefault();
+        var p = box.querySelector('.btn.primary');
+        if (p) p.click();
+      }
+    });
+    var ov = h('div', { class: 'overlay', onclick: function (e) { if (e.target === ov && !opts.locked) closeModal(); } }, box);
+    ov._locked = !!opts.locked;
+    document.body.append(ov);
+    modalEl = ov;
+    var first = box.querySelector('input[type="text"], input[type="password"], input[type="url"]');
+    if (first && !opts.noFocus) { first.focus(); if (first.select) first.select(); }
+    return box;
+  }
+  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!(modalEl && modalEl._locked)) closeModal(); closeMenu(); } });
+
+  function textField(id, label, value, placeholder, type) {
+    return h('div', { class: 'field' },
+      h('label', { for: id }, label),
+      h('input', { id: id, class: 'inp', type: type || 'text', value: value || '', placeholder: placeholder || '', autocomplete: 'off' }));
+  }
+  function val(f) { return f.querySelector('input').value.trim(); }
+  /* When the English name changes but the Spanish was left as it was, the sheet writes a fresh Spanish name. */
+  function newEs(oldEn, newEn, oldEs, typedEs) {
+    if (typedEs && typedEs !== (oldEs || '')) return typedEs;
+    if (newEn !== oldEn) return '';
+    return oldEs || '';
+  }
+
+  function newListModal() {
+    closeMenu();
+    var f = textField('nl-name', t('List name'), '', t('For example: Pool supplies'));
+    var cb = h('input', { id: 'nl-shop', type: 'checkbox' });
+    openModal(t('New list'), [f,
+      h('div', { class: 'check' }, h('label', { for: 'nl-shop' }, cb, t('Start with store sections'))),
+      h('p', {}, t('Adds Meat, Produce, Vegetables, Dairy, Bread, Cereal, Pharmacy, Pantry, Frozen, Drinks, Snacks and Household. You can change them later.'))], [
+      { label: t('Cancel') },
+      { label: t('Create list'), kind: 'primary', onClick: function () {
+          var name = val(f);
+          if (!name) { f.querySelector('input').focus(); return false; }
+          var shop = cb.checked;
+          mutate('+ "' + name + '"', function () {
+            var maxO = allLists().reduce(function (m, x) { return Math.max(m, x.o || 0); }, 0);
+            var l = { id: uid('l'), name: name, es: '', shop: shop ? 1 : 0, o: maxO + 1, del: 0 };
+            put('lists', l);
+            if (shop) SECTIONS.forEach(function (p) { put('groups', { id: uid('g'), lid: l.id, name: p[0], es: p[1], del: 0 }); });
+            U.active = l.id; draft = '';
+          });
+      } }
+    ]);
+  }
+  function renameListModal(l) {
+    var f = textField('rl-name', t('English name'), l.name);
+    var f2 = textField('rl-es', t('Español'), l.es || '');
+    openModal(t('Rename list'), [f, f2], [
+      { label: t('Cancel') },
+      { label: t('Save'), kind: 'primary', onClick: function () {
+          var name = val(f);
+          if (!name) { f.querySelector('input').focus(); return false; }
+          var es = newEs(l.name, name, l.es, val(f2));
+          mutate('"' + l.name + '"', function () { edit('lists', l, { name: name, es: es }); });
+      } }
+    ]);
+  }
+  function deleteListModal(l) {
+    var n = itemsOf(l).length;
+    openModal(tv('Delete "{x}"?', { x: lname(l, U.lang) }), h('p', {}, tv('This removes the list and its {n} items. You can undo it right after.', { n: n })), [
+      { label: t('Keep list') },
+      { label: t('Delete list'), kind: 'danger', onClick: function () {
+          mutate('"' + l.name + '"', function () {
+            itemsOf(l).forEach(function (i) { edit('items', i, { del: 1 }); });
+            groupsOf(l).forEach(function (g) { edit('groups', g, { del: 1 }); });
+            edit('lists', l, { del: 1 });
+            var left = allLists();
+            U.active = left.length ? left[0].id : '';
+          }, tv('Deleted list "{x}".', { x: lname(l, U.lang) }));
+      } }
+    ]);
+  }
+  function addGroupModal(l) {
+    if (!l) return;
+    var chipsBox = h('div');
+    var f = textField('ag-name', l.shop ? t('Or type your own group') : t('Group name'), '', t('Group name'));
+    function chipRow(label, arr) {
+      var have = {};
+      groupsOf(l).forEach(function (g) { have[g.name.toLowerCase()] = 1; });
+      var left = arr.filter(function (p) { return !have[p[0].toLowerCase()]; });
+      if (!left.length) return null;
+      return h('div', {},
+        h('div', { class: 'chiplabel' }, label),
+        h('div', { class: 'chips' }, left.map(function (p) {
+          return h('button', { type: 'button', class: 'chip', onclick: function () { addGroup(l, p[0], p[1]); paint(); } }, '+ ' + (U.lang === 'es' ? p[1] : p[0]));
+        })));
+    }
+    function paint() {
+      chipsBox.replaceChildren();
+      if (!l.shop) return;
+      var a = chipRow(t('Store sections'), SECTIONS);
+      var b = chipRow(t('Suggested'), SUGGESTED);
+      if (a) chipsBox.append(a);
+      if (b) chipsBox.append(b);
+    }
+    paint();
+    openModal(tv('Add a group to {x}', { x: lname(l, U.lang) }), [chipsBox, f], [
+      { label: t('Done') },
+      { label: t('Add group'), kind: 'primary', onClick: function () {
+          var inp = f.querySelector('input');
+          if (inp.value.trim()) { addGroup(l, inp.value); inp.value = ''; paint(); }
+          inp.focus();
+          return false;
+      } }
+    ]);
+  }
+  function editGroupModal(l, g) {
+    var f = textField('eg-name', t('English name'), g.name);
+    var f2 = textField('eg-es', t('Español'), g.es || '');
+    openModal(t('Edit group'), [f, f2], [
+      { label: t('Delete group'), kind: 'danger', onClick: function () { deleteGroupModal(l, g); } },
+      { label: t('Cancel') },
+      { label: t('Save'), kind: 'primary', onClick: function () {
+          var name = val(f);
+          if (!name) { f.querySelector('input').focus(); return false; }
+          var es = newEs(g.name, name, g.es, val(f2));
+          mutate('"' + g.name + '"', function () { edit('groups', g, { name: name, es: es }); });
+      } }
+    ]);
+  }
+  function deleteGroupModal(l, g) {
+    var n = itemsOf(l).filter(function (i) { return i.gid === g.id; }).length;
+    var msg = n ? tv('The group goes away and its {n} items move to "No group". You can undo it right after.', { n: n }) : t('The group is empty. You can undo it right after.');
+    setTimeout(function () {
+      openModal(tv('Delete group "{x}"?', { x: gname(g, U.lang) }), h('p', {}, msg), [
+        { label: t('Keep group') },
+        { label: t('Delete group'), kind: 'danger', onClick: function () {
+            mutate('"' + g.name + '"', function () {
+              itemsOf(l).forEach(function (i) { if (i.gid === g.id) edit('items', i, { gid: '' }); });
+              edit('groups', g, { del: 1 });
+              if (U.lastGid && U.lastGid[l.id] === g.id) delete U.lastGid[l.id];
+            }, tv('Deleted group "{x}".', { x: gname(g, U.lang) }));
+        } }
+      ]);
+    }, 0);
+  }
+  function editItemModal(l, it) {
+    var f = textField('ei-name', t('English'), it.text);
+    var f2 = textField('ei-es', t('Español'), it.es || '');
+    var sel = null, field = null;
+    var gs = sortedGroups(l);
+    if (gs.length) {
+      sel = h('select', { id: 'ei-group', class: 'sel' },
+        h('option', { value: '' }, t('No group')),
+        gs.map(function (g) { return h('option', { value: g.id, selected: g.id === it.gid }, gname(g, U.lang)); }));
+      field = h('div', { class: 'field' }, h('label', { for: 'ei-group' }, t('Group')), sel);
+    }
+    openModal(t('Edit item'), [f, f2, field], [
+      { label: t('Remove'), kind: 'danger', onClick: function () { removeItem(l, it); } },
+      { label: t('Cancel') },
+      { label: t('Save'), kind: 'primary', onClick: function () {
+          var name = val(f);
+          if (!name) { f.querySelector('input').focus(); return false; }
+          var es = newEs(it.text, name, it.es, val(f2));
+          var ch = { text: name, es: es };
+          if (sel) ch.gid = sel.value;
+          mutate('"' + it.text + '"', function () { edit('items', it, ch); });
+      } }
+    ]);
+  }
+  function showAllModal() {
+    var l = cur();
+    if (!l) return;
+    var n = hiddenCount(l);
+    openModal(t('Show checked items everywhere?'), h('p', {}, tv('This turns off Hide in {n} categories of "{x}", so every checked item appears again.', { n: n, x: lname(l, U.lang) })), [
+      { label: t('Cancel') },
+      { label: t('Show all'), kind: 'primary', onClick: function () {
+          mutate(t('Show all') + ': ' + lname(l, U.lang), function () {
+            groupsOf(l).forEach(function (g) { delete U.hide[skey(l, g)]; });
+            delete U.hide[skey(l, null)];
+          });
+      } }
+    ]);
+  }
+
+  /* ---------- configure ---------- */
+  function dataStatus() {
+    if (!C || C.mode === 'local') return t('Everything is saved on this phone only.');
+    if (!C.token) return t('Signed out. Sign in to sync.');
+    if (syncing) return t('Syncing…');
+    var waiting = dirtyCount();
+    if (!navigator.onLine || C.err === 'offline') return t('Offline. Changes are saved on this phone and sync when you are back online.') + (waiting ? ' (' + tv('{n} changes waiting to sync', { n: waiting }) + ')' : '');
+    if (waiting) return tv('{n} changes waiting to sync', { n: waiting });
+    if (!C.lastSync) return t('Not synced yet');
+    var d = new Date(C.lastSync);
+    return tv('Synced {x}', { x: d.toLocaleTimeString(U.lang === 'es' ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' }) });
+  }
+  function modeName() {
+    if (!C || C.mode === 'local') return t('This phone only');
+    return C.mode === 'own' ? t('My own Google Sheet') : t('Our shared Google Sheet');
+  }
+  function configModal() {
+    function seg(items, current, onPick) {
+      var box = h('div', { class: 'seg' });
+      items.forEach(function (it) {
+        var b = h('button', { type: 'button', 'aria-pressed': it.key === current ? 'true' : 'false', 'aria-label': it.aria, style: it.style || null,
+          onclick: function () {
+            onPick(it.key);
+            Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+          } }, it.label);
+        box.append(b);
+      });
+      return box;
+    }
+    var sizeSeg = seg([
+      { key: 'sm', label: 'A', aria: 'Small text', style: 'font-size:14px' },
+      { key: 'md', label: 'A', aria: 'Medium text', style: 'font-size:17px' },
+      { key: 'lg', label: 'A', aria: 'Large text', style: 'font-size:21px' },
+      { key: 'xl', label: 'A', aria: 'Extra large text', style: 'font-size:25px' }
+    ], P.size, function (k) { P.size = k; savePrefs(); applyPrefs(); });
+    var modeSeg = seg([
+      { key: 'light', label: t('Light'), aria: 'Light mode' },
+      { key: 'dark', label: t('Dark'), aria: 'Dark mode' },
+      { key: 'auto', label: t('Auto'), aria: 'Match the phone setting' }
+    ], P.mode, function (k) { P.mode = k; savePrefs(); applyPrefs(); });
+    var range = h('input', { id: 'cf-shade', class: 'range', type: 'range', min: '0', max: '6', step: '1', value: String(P.shade),
+      oninput: function (e) { P.shade = Number(e.target.value); savePrefs(); applyPrefs(); } });
+    var status = h('div', { class: 'ds', id: 'cf-status' }, dataStatus());
+    var sheetMode = C && C.mode !== 'local';
+    var dataBox = h('div', { class: 'databox' },
+      h('div', { class: 'lbl', style: 'font-size:0.86rem;font-weight:800;margin-bottom:4px' }, t('Where your lists are saved')),
+      h('div', { class: 'dl' }, modeName()),
+      status,
+      h('div', { class: 'mbtns' },
+        sheetMode && C.token ? h('button', { type: 'button', class: 'btn', onclick: function () { syncNow(true); } }, t('Sync now')) : null,
+        sheetMode && !C.token ? h('button', { type: 'button', class: 'btn primary', onclick: function () { closeModal(); showSignIn(C.mode); } }, t('Sign in')) : null,
+        h('button', { type: 'button', class: 'btn', onclick: function () { closeModal(); showSetup(true); } }, t('Change')),
+        sheetMode && C.token ? h('button', { type: 'button', class: 'btn danger', onclick: logoutModal }, t('Log out')) : null));
+    openModal(t('Configure'), [
+      h('div', { class: 'field' }, h('div', { class: 'lbl' }, t('Text size')), sizeSeg),
+      h('div', { class: 'field' }, h('label', { for: 'cf-shade' }, t('Text shade')), range,
+        h('div', { class: 'rlabels' }, h('span', {}, t('Darker')), h('span', {}, t('Lighter')))),
+      h('div', { class: 'preview', 'aria-hidden': 'true' }, h('div', {}, t('Chicken thighs')), h('div', { class: 'struck' }, t('Ground beef'))),
+      h('div', { class: 'field' }, h('div', { class: 'lbl' }, t('Appearance')), modeSeg),
+      dataBox,
+      isInstalled() ? h('div', { class: 'ds', style: 'margin-bottom:8px' }, '✓ ' + t('App installed')) : installButton()
+    ], [
+      { label: t('Reset'), onClick: function () { P = Object.assign({}, DEFAULT_PREFS); savePrefs(); applyPrefs(); configModal(); return false; } },
+      { label: t('Done'), kind: 'primary' }
+    ], { noFocus: true });
+  }
+  function refreshStatus() { var s = document.getElementById('cf-status'); if (s) s.textContent = dataStatus(); }
+
+  /* ---------- where data lives: setup and sign-in ---------- */
+  function showSetup(canCancel) {
+    var opts = [];
+    if (SHARED_URL) opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showSignIn('shared', canCancel); } },
+      h('b', {}, t('Our shared Google Sheet')), h('span', {}, t('Shared with family. Sign in with your Mazatlán Dashboard password.'))));
+    opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showOwnSheet(canCancel); } },
+      h('b', {}, t('My own Google Sheet')), h('span', {}, t('Your own sheet, for sharing with your own family.'))));
+    opts.push(h('button', { type: 'button', class: 'opt', onclick: function () {
+        C = { mode: 'local' }; saveConn(); closeModal(); render();
+      } }, h('b', {}, t('This phone only')), h('span', {}, t('No sheet. Nothing leaves this phone.'))));
+    var ib = installButton(function () { showSetup(canCancel); });
+    openModal(t('Where should your lists live?'), [h('p', {}, t('Your lists always work offline. Pick where they are also saved.')), opts, ib],
+      canCancel ? [{ label: t('Cancel') }] : [], { locked: !canCancel, brand: true });
+  }
+  function pwField(id) {
+    var inp = h('input', { id: id, class: 'inp', type: 'password', autocomplete: 'current-password', style: 'width:100%' });
+    var eye = h('button', { type: 'button', class: 'sbtn eyebtn', 'aria-label': t('Show password'),
+      onclick: function () { inp.type = inp.type === 'password' ? 'text' : 'password'; eye.replaceChildren(icon(inp.type === 'password' ? 'eye' : 'eyeoff', 20)); } }, icon('eye', 20));
+    return h('div', { class: 'field' }, h('label', { for: id }, t('Password')), h('div', { class: 'pwwrap' }, inp, eye));
+  }
+  function loginErr(res) {
+    if (!res) return t('No connection. Connect to the internet to sign in.');
+    if (res.error === 'WRONG') return t('Wrong password. Please try again.');
+    if (res.error === 'PAUSED') return tv('Too many tries. Please wait {n} minutes.', { n: res.minutes || 30 });
+    return t('Something went wrong. Please try again.');
+  }
+  function doLogin(mode, url, user, code, errEl, btn) {
+    errEl.textContent = '';
+    btn.disabled = true; btn.textContent = t('Signing in…');
+    post(url, { action: 'login', user: user, code: code, dev: DEV }).then(function (res) {
+      btn.disabled = false; btn.textContent = mode === 'own' ? t('Connect') : t('Sign in');
+      if (!res || !res.ok) { errEl.textContent = loginErr(res); return; }
+      var sameSheet = C && C.mode === mode && C.url === url;
+      C = { mode: mode, url: url, token: res.token, user: user, since: sameSheet ? (C.since || 0) : 0, lastSync: 0 };
+      saveConn();
+      /* Anything already on this phone is sent to the sheet and merged item by item. */
+      if (!sameSheet) markAllDirty();
+      closeModal(); render(); syncNow(true);
+    }, function () {
+      btn.disabled = false; btn.textContent = mode === 'own' ? t('Connect') : t('Sign in');
+      errEl.textContent = loginErr(null);
+    });
+  }
+  function showSignIn(mode, canCancel) {
+    if (mode === 'own') return showOwnSheet(canCancel);
+    var fu = textField('si-user', t('User ID'), (C && C.user) || '', '');
+    fu.querySelector('input').setAttribute('autocomplete', 'username');
+    var fp = pwField('si-pw');
+    var err = h('p', { class: 'err', role: 'alert' });
+    var box = openModal(t('Sign in'), [h('p', {}, t('Sign in once on this device. It remembers you until you log out.')), err, fu, fp], [
+      { label: t('Back'), onClick: function () { setTimeout(function () { showSetup(canCancel); }, 0); } },
+      { label: t('Sign in'), kind: 'primary', id: 'si-go', onClick: function () {
+          var code = fp.querySelector('input').value;
+          if (!code.trim()) { fp.querySelector('input').focus(); return false; }
+          doLogin('shared', SHARED_URL, val(fu), code, err, box.querySelector('#si-go'));
+          return false;
+      } }
+    ], { locked: true, brand: true });
+  }
+  function showOwnSheet(canCancel) {
+    var fu = textField('os-url', t('Web app link'), (C && C.mode === 'own' && C.url) || '', 'https://script.google.com/macros/s/…/exec', 'url');
+    var fp = pwField('os-key');
+    fp.querySelector('label').textContent = t('Access key');
+    var err = h('p', { class: 'err', role: 'alert' });
+    var note = h('p', {});
+    var steps = h('ol', { class: 'steps' },
+      h('li', {}, 'Open ', h('a', { href: 'https://sheets.new', target: '_blank', rel: 'noopener' }, 'sheets.new'), ' and give the new sheet a name.'),
+      h('li', {}, 'In the sheet, choose Extensions → Apps Script.'),
+      h('li', {}, 'Delete what is there. Tap "Copy script" below and paste it in.'),
+      h('li', {}, 'On the line ACCESS_KEY = \'change-this-key\', replace change-this-key with your own key. Keep the quote marks. Click Save.'),
+      h('li', {}, 'Click Deploy → New deployment → the gear → Web app. Execute as: Me. Who has access: Anyone. Click Deploy.'),
+      h('li', {}, 'Click Authorize access, pick your account, then Advanced → Go to (unsafe) → Allow.'),
+      h('li', {}, 'Copy the Web app link. Paste it below with your key, then tap Connect.'));
+    var copyBtn = h('button', { type: 'button', class: 'btn', onclick: function () {
+        fetch('apps-script/Code.gs').then(function (r) { return r.text(); }).then(function (code) {
+          return navigator.clipboard.writeText(code);
+        }).then(function () { note.textContent = t('Script copied.'); }, function () {
+          note.replaceChildren(t('Copy was blocked. Open the script link and copy it from there.'), ' ', h('a', { href: 'apps-script/Code.gs', target: '_blank' }, 'Code.gs'));
+        });
+      } }, t('Copy script'));
+    var box = openModal(t('Connect your own sheet'), [steps, h('div', { class: 'mbtns', style: 'justify-content:flex-start;margin:0 0 12px' }, copyBtn), note, err, fu, fp], [
+      { label: t('Back'), onClick: function () { setTimeout(function () { showSetup(canCancel); }, 0); } },
+      { label: t('Connect'), kind: 'primary', id: 'os-go', onClick: function () {
+          var url = val(fu), key = fp.querySelector('input').value;
+          if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { fu.querySelector('input').focus(); return false; }
+          if (!key.trim()) { fp.querySelector('input').focus(); return false; }
+          doLogin('own', url, '', key, err, box.querySelector('#os-go'));
+          return false;
+      } }
+    ], { locked: true, noFocus: true });
+  }
+  function logoutModal() {
+    closeModal();
+    openModal(t('Log out of this device?'), h('p', {}, t('Your lists stay on this phone. Sign in again to keep syncing.')), [
+      { label: t('Cancel') },
+      { label: t('Log out'), kind: 'danger', onClick: function () {
+          var tok = C.token, url = C.url;
+          if (tok) post(url, { action: 'logout', token: tok }).catch(function () {});
+          C.token = ''; saveConn();
+          setTimeout(function () { showSignIn(C.mode); }, 0);
+      } }
+    ]);
+  }
+
+  /* ---------- sync with the Google Sheet ---------- */
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); });
+  }
+  function markAllDirty() { KINDS.forEach(function (k) { for (var id in D[k]) D[k][id]._d = 1; }); saveData(); }
+  function dirtyCount() { var n = 0; KINDS.forEach(function (k) { for (var id in D[k]) if (D[k][id]._d) n++; }); return n; }
+  var syncing = false, syncAgain = false, syncTimer = null;
+  function syncSoon() { clearTimeout(syncTimer); syncTimer = setTimeout(function () { syncNow(); }, 1500); }
+  function syncNow(force) {
+    if (!C || C.mode === 'local' || !C.token || !C.url) return;
+    if (syncing) { syncAgain = true; return; }
+    if (!navigator.onLine && !force) { C.err = 'offline'; refreshStatus(); return; }
+    var sent = {}, recs = { lists: [], groups: [], items: [] };
+    KINDS.forEach(function (k) {
+      for (var id in D[k]) {
+        var r = D[k][id];
+        if (!r._d) continue;
+        var c = clone(r); delete c._d;
+        recs[k].push(c);
+        sent[k + ':' + id] = r.u;
+      }
+    });
+    syncing = true; refreshStatus();
+    var conn = C;
+    post(conn.url, { action: 'sync', token: conn.token, since: conn.since || 0, recs: recs, user: conn.user || '' }).then(function (res) {
+      if (conn !== C) return;
+      if (!res || !res.ok) {
+        if (res && res.error === 'AUTH') { C.token = ''; saveConn(); toast(t('Sign-in expired. Please sign in again.'), false); showSignIn(C.mode); }
+        else C.err = 'server';
+        return;
+      }
+      /* Sent changes are done, unless they were changed again while sending. */
+      Object.keys(sent).forEach(function (key) {
+        var k = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
+        if (D[k][id] && D[k][id].u === sent[key]) delete D[k][id]._d;
+      });
+      applyIncoming(res);
+      C.since = res.now || C.since; C.lastSync = Date.now(); C.err = '';
+      saveConn(); saveData();
+      renderSoft();
+    }, function () { if (conn === C) C.err = 'offline'; }).then(function () {
+      syncing = false; refreshStatus();
+      if (syncAgain) { syncAgain = false; syncSoon(); }
+    });
+  }
+  /* Item-by-item merge: the newest change to each list, group or item wins. */
+  function applyIncoming(res) {
+    var NUMS = ['u', 'del', 'done', 'shop', 'o', 's'];
+    KINDS.forEach(function (k) {
+      (res[k] || []).forEach(function (r) {
+        NUMS.forEach(function (f) { if (f in r) r[f] = Number(r[f]) || 0; });
+        var mine = D[k][r.id];
+        if (mine && mine._d && mine.u > r.u) return;
+        if (mine && !mine._d && mine.u > r.u) return;
+        D[k][r.id] = r;
+        if (r.u > lastU) lastU = r.u;
+      });
+    });
+  }
+
+  /* ---------- lists menu ---------- */
+  function openMenu(anchor) {
+    closeMenu();
+    var l = cur();
+    var r = anchor.getBoundingClientRect();
+    var rows = allLists().map(function (x) {
+      var open = itemsOf(x).filter(function (i) { return !i.done; }).length;
+      var on = x.id === (l && l.id);
+      return h('button', { type: 'button', role: 'menuitem', class: 'mi', 'aria-current': on ? 'true' : 'false',
+        onclick: function () { U.active = x.id; draft = ''; saveUI(); closeMenu(); render(); document.getElementById('content').scrollTop = 0; } },
+        h('span', { class: 'tick' }, on ? icon('check', 20) : null), h('span', { class: 'mname' }, lname(x, U.lang)), h('span', { class: 'cnt' }, open + ' ' + t('open')));
+    });
+    var menu = h('div', { class: 'menu', role: 'menu', onclick: function (e) { e.stopPropagation(); } },
+      rows.length ? rows : h('div', { class: 'empty' }, t('No lists yet.')),
+      l ? [h('div', { class: 'mdiv' }),
+        h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { closeMenu(); renameListModal(l); } }, h('span', { class: 'tick' }), t('Rename this list')),
+        h('button', { type: 'button', role: 'menuitem', class: 'mi danger', onclick: function () { closeMenu(); deleteListModal(l); } }, h('span', { class: 'tick' }), t('Delete this list'))] : null);
+    menu.style.top = (r.bottom + 6) + 'px';
+    menu.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+    menuEl = h('div', { class: 'menuov', onclick: closeMenu }, menu);
+    document.body.append(menuEl);
+  }
+
+  /* ---------- rendering ---------- */
+  function renderTopbar() {
+    var l = cur();
+    var hc = hiddenCount(l);
+    function act(ic, label, fn, disabled) {
+      return h('button', { type: 'button', class: 'act', disabled: disabled, onclick: fn }, icon(ic, 24), label);
+    }
+    return [
+      h('div', { class: 'bar1' },
+        h('h1', { title: l ? lname(l, U.lang) : '' }, l ? lname(l, U.lang) : t('No lists')),
+        h('button', { type: 'button', class: 'barbtn outline', 'aria-haspopup': 'menu', onclick: function (e) { openMenu(e.currentTarget); } }, t('Lists'), icon('chev', 18)),
+        h('button', { type: 'button', class: 'barbtn solid', onclick: newListModal }, t('+ List'))),
+      h('div', { class: 'bar2' },
+        act('undo', history.length ? t('Undo') + ' (' + history.length + ')' : t('Undo'), undoStep, !history.length),
+        act('eye', t('Show all'), showAllModal, !hc),
+        act('folder', t('+ Group'), function () { addGroupModal(l); }, !l),
+        act('globe', LANGNAME[U.lang], toggleGlobalLang),
+        act('sliders', t('Configure'), configModal))
+    ];
+  }
+
+  function itemRow(l, it, lang) {
+    var name = iname(it, lang);
+    return h('div', { class: 'item' + (it.done ? ' done' : '') },
+      h('label', { class: 'chk' },
+        h('input', { type: 'checkbox', checked: !!it.done, 'aria-label': name,
+          onchange: function () { mutate('"' + it.text + '"', function () { edit('items', it, { done: it.done ? 0 : 1 }); }); } })),
+      h('button', { type: 'button', class: 'itext', onclick: function () { editItemModal(l, it); } }, name),
+      h('button', { type: 'button', class: 'xbtn', 'aria-label': t('Remove') + ' ' + name, onclick: function () { removeItem(l, it); } }, icon('x', 22)));
+  }
+
+  function section(l, g, items, anyGroups) {
+    var lang = secLang(l, g);
+    var loose = !g;
+    var hide = !!U.hide[skey(l, g)];
+    var open = items.filter(function (i) { return !i.done; }).length;
+    var hiddenN = hide ? items.length - open : 0;
+    var title = loose ? (anyGroups ? t('No group', lang) : t('Items', lang)) : gname(g, lang);
+    var pill = !items.length ? t('empty', lang) : (open + ' ' + t('open', lang) + (hiddenN ? ' · ' + hiddenN + ' ' + t('hidden', lang) : ''));
+    var shown = hide ? items.filter(function (i) { return !i.done; }) : items;
+    var body;
+    if (!items.length) body = h('div', { class: 'empty' }, loose && !anyGroups ? t('Nothing here yet. Add the first item below.', lang) : t('No items in this group.', lang));
+    else if (!shown.length) body = h('div', { class: 'empty' }, t('Everything here is checked and hidden.', lang));
+    else body = sortedItems(shown, lang).map(function (it) { return itemRow(l, it, lang); });
+    var hideLabel = hide ? t('Show checked items', lang) : t('Hide checked items', lang);
+    return h('div', { class: 'section' },
+      h('div', { class: 'shead' },
+        h('div', { class: 'stitle' }, h('span', { class: 'name' }, title), h('span', { class: 'pill' }, pill)),
+        h('button', { type: 'button', class: 'sbtn boxed', 'aria-pressed': lang === 'es' ? 'true' : 'false',
+          'aria-label': title + ': ' + LANGNAME[lang] + ' → ' + LANGNAME[lang === 'en' ? 'es' : 'en'],
+          title: LANGNAME[lang], onclick: function () { toggleSecLang(l, g); } }, lang.toUpperCase()),
+        h('button', { type: 'button', class: 'sbtn boxed', 'aria-pressed': hide ? 'true' : 'false', 'aria-label': hideLabel + ': ' + title,
+          title: hideLabel, onclick: function () { toggleHide(l, g); } }, icon(hide ? 'eyeoff' : 'eye', 20)),
+        g ? h('button', { type: 'button', class: 'sbtn', 'aria-label': t('Edit group') + ' ' + title, onclick: function () { editGroupModal(l, g); } }, t('Edit', lang)) : null),
+      h('div', { class: 'items' }, body));
+  }
+
+  function renderContent(l) {
+    if (!l) {
+      var waiting = C && C.mode !== 'local' && C.token && !C.lastSync;
+      return [h('div', { class: 'emptyapp' }, waiting ? t('Loading your lists…') : t('No lists yet. Tap "+ List" to make one.'))];
+    }
+    var parts = [];
+    var gs = sortedGroups(l);
+    var all = itemsOf(l);
+    var loose = gs.length === 0 ? all : all.filter(function (i) { return !hasGroup(l, i.gid); });
+    if (gs.length === 0 || loose.length) parts.push(section(l, null, loose, gs.length > 0));
+    gs.forEach(function (g) {
+      parts.push(section(l, g, all.filter(function (i) { return i.gid === g.id; }), true));
+    });
+    return parts;
+  }
+
+  function renderAddbar(l) {
+    if (!l) return [];
+    var gs = sortedGroups(l);
+    if (!U.lastGid) U.lastGid = {};
+    var input = h('input', { id: 'new-item', class: 'inp', type: 'text', value: draft, placeholder: t('Add an item'), autocomplete: 'off',
+      'aria-label': t('Add an item'), oninput: function (e) { draft = e.target.value; } });
+    var sel = null;
+    if (gs.length) {
+      sel = h('select', { id: 'new-group', class: 'sel', 'aria-label': t('Group'),
+        onchange: function (e) { U.lastGid[l.id] = e.target.value; saveUI(); } },
+        h('option', { value: '' }, t('No group')),
+        gs.map(function (g) { return h('option', { value: g.id, selected: g.id === U.lastGid[l.id] }, gname(g, U.lang)); }));
+    }
+    return [h('form', { class: 'addform', autocomplete: 'off',
+      onsubmit: function (e) { e.preventDefault(); addItem(l, input.value, sel ? sel.value : ''); } },
+      input, sel, h('button', { type: 'submit', class: 'btn primary' }, t('Add')))];
+  }
+
+  function render() {
+    var l = cur();
+    if (l && U.active !== l.id) { U.active = l.id; saveUI(); }
+    var content = document.getElementById('content');
+    var st = content.scrollTop;
+    var focused = document.activeElement && document.activeElement.id === 'new-item';
+    var caret = focused ? document.activeElement.selectionStart : 0;
+    var top = document.getElementById('topbar');
+    top.replaceChildren.apply(top, renderTopbar());
+    content.replaceChildren.apply(content, renderContent(l));
+    content.scrollTop = st;
+    var bar = document.getElementById('addbar');
+    bar.replaceChildren.apply(bar, renderAddbar(l));
+    if (focused) { var ni = document.getElementById('new-item'); if (ni) { ni.focus(); try { ni.setSelectionRange(caret, caret); } catch (e) {} } }
+    document.documentElement.setAttribute('lang', U.lang);
+  }
+  /* After a sync: redraw, but leave an open edit window alone. */
+  function renderSoft() { render(); refreshStatus(); }
+
+  window.__fl = { D: function () { return D; }, U: function () { return U; }, C: function () { return C; }, sync: syncNow };
+  render();
+
+  /* ---------- start up ---------- */
+  if (!C) showSetup(false);
+  else if (C.mode !== 'local' && !C.token) showSignIn(C.mode);
+  else syncNow();
+  window.addEventListener('online', function () { if (C) C.err = ''; syncNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncNow(); });
+  setInterval(function () { if (document.visibilityState === 'visible') syncNow(); }, 120000);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

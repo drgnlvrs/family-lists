@@ -242,6 +242,8 @@
     background: var(--field); border: 1.5px solid var(--line-strong); border-radius: 12px; color: var(--ink); cursor: pointer;
   }
   .opt b { display: block; font-size: 1rem; font-weight: 800; }
+  .opt.pick[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .opt.pick:disabled { opacity: 0.55; cursor: default; }
   .opt span { display: block; margin-top: 2px; color: var(--ink2); font-size: 0.86rem; font-weight: 700; }
   .err { color: var(--danger); font-weight: 800; font-size: 0.92rem; margin: 0 0 10px; }
   .steps { margin: 0 0 12px; padding-left: 1.3rem; color: var(--ink); font-size: 0.9rem; font-weight: 600; }
@@ -502,7 +504,12 @@
     'List Groups (admin)': 'Grupos de listas (admin)', 'Group info': 'Info del grupo', 'Info': 'Info', 'added by': 'agregado por',
     'Only {x} or the group owner can change this item.': 'Solo {x} o el dueño del grupo pueden cambiar este artículo.', 'the person who added it': 'quien lo agregó',
     '{x} has no lists yet. Tap "+ List" to make one.': '{x} aún no tiene listas. Toca "+ Lista" para crear una.',
-    'New here?': '¿Eres nuevo?', 'Take the 1-minute Quick guide': 'Mira la Guía rápida de 1 minuto'
+    'New here?': '¿Eres nuevo?', 'Take the 1-minute Quick guide': 'Mira la Guía rápida de 1 minuto',
+    'Export to PDF': 'Exportar a PDF', 'Export "{x}" to PDF': 'Exportar "{x}" a PDF', 'Whole list': 'Lista completa', 'Unchecked only': 'Solo sin marcar',
+    'Checked only': 'Solo marcados', 'Unchecked and checked items': 'Artículos sin marcar y marcados', 'What still needs doing or buying': 'Lo que falta hacer o comprar',
+    'What is already done': 'Lo que ya está hecho', 'Nothing to export': 'Nada que exportar', 'Empty sections are left out.': 'Las secciones vacías no se incluyen.',
+    'Share': 'Compartir', 'Save PDF': 'Guardar PDF', 'Saved "{x}" to Downloads.': 'Se guardó "{x}" en Descargas.', 'continued': 'continúa',
+    '1 item': '1 artículo', '{n} items': '{n} artículos', 'Page {n} of {m}': 'Página {n} de {m}'
   } };
 
   /* ---------- install ("Get the app"), like the dashboard ---------- */
@@ -1065,6 +1072,7 @@
       ['Personal groups and the Office group can\'t be deleted.', 'Los grupos personales y el de Oficina no se pueden borrar.']]],
     ['Everything else', 'Todo lo demás', [
       ['Lists work offline and sync when you\'re back online. The newest change to each item wins.', 'Las listas funcionan sin conexión y se sincronizan al volver. Gana el cambio más nuevo de cada artículo.'],
+      ['Lists ▾ → Export to PDF saves or shares a list: the whole list, unchecked only, or checked only. Empty sections are left out.', 'Listas ▾ → Exportar a PDF guarda o comparte una lista: completa, solo sin marcar o solo marcados. Las secciones vacías no se incluyen.'],
       ['Configure has text size, a darker or lighter shade, and light or dark mode.', 'En Ajustes hay tamaño de texto, tono más oscuro o claro, y modo claro u oscuro.']]]
   ];
   function guideModal(tab) {
@@ -1675,6 +1683,192 @@
     KINDS.forEach(function (k) { for (var id2 in D[k]) { var r = D[k][id2]; if (r.sp === space && (gone[id2] || gone[r.lid])) delete D[k][id2]; } });
   }
 
+  /* ---------- Export a list to PDF (built in, works offline; no outside library) ---------- */
+  var WINANSI = { 8364: 128, 8218: 130, 402: 131, 8222: 132, 8230: 133, 8224: 134, 8225: 135, 710: 136, 8240: 137, 352: 138, 8249: 139, 338: 140, 381: 142,
+    8216: 145, 8217: 146, 8220: 147, 8221: 148, 8226: 149, 8211: 150, 8212: 151, 732: 152, 8482: 153, 353: 154, 8250: 155, 339: 156, 382: 158, 376: 159 };
+  /* PDF built-in fonts use the Windows Latin set: accents (á, ñ, ¿) are fine; emoji and other symbols are dropped. */
+  function pdfText(s) {
+    var out = '';
+    String(s || '').normalize('NFC').split('').forEach(function (ch) {
+      var c = ch.charCodeAt(0), b = null;
+      if (c >= 32 && c < 127) b = c; else if (c >= 160 && c <= 255) b = c; else if (WINANSI[c]) b = WINANSI[c];
+      if (b === null) return;
+      var o = String.fromCharCode(b);
+      out += (o === '(' || o === ')' || o === '\\') ? '\\' + o : o;
+    });
+    return out.replace(/\s+/g, ' ').trim();
+  }
+  function pdfPlain(s) { return pdfText(s).replace(/\\([()\\])/g, '$1'); } // same characters, unescaped (for measuring)
+  var measureCtx = null;
+  function textW(s, size, bold) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = (bold ? 'bold ' : '') + size + 'px Helvetica, Arial, sans-serif';
+    return measureCtx.measureText(s).width;
+  }
+  function wrapText(s, size, bold, maxW) {
+    var words = pdfPlain(s).split(' '), lines = [], line = '';
+    words.forEach(function (w) {
+      while (textW(w, size, bold) > maxW && w.length > 1) { // one very long word: break it
+        var k = w.length - 1; while (k > 1 && textW(w.slice(0, k), size, bold) > maxW) k--;
+        if (line) { lines.push(line); line = ''; }
+        lines.push(w.slice(0, k)); w = w.slice(k);
+      }
+      var tryL = line ? line + ' ' + w : w;
+      if (line && textW(tryL, size, bold) > maxW) { lines.push(line); line = w; } else line = tryL;
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : [''];
+  }
+  function hexRGB(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return [0.5, 0.47, 0.87];
+    var n = parseInt(m[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+  }
+  function rgbOp(c, stroke) { return c.map(function (v) { return v.toFixed(3); }).join(' ') + (stroke ? ' RG' : ' rg'); }
+
+  /* What goes in the PDF: same order as the screen; sections left with no items are skipped. */
+  function exportSections(l, which) {
+    var gs = sortedGroups(l), all = itemsOf(l), out = [];
+    function keep(i) { return which === 'all' || (which === 'open' ? !i.done : !!i.done); }
+    var loose = (gs.length === 0 ? all : all.filter(function (i) { return !hasGroup(l, i.gid); })).filter(keep);
+    if (loose.length) { var ll = secLang(l, null); out.push({ title: gs.length ? t('No section', ll) : '', items: sortedItems(loose, ll), lang: ll }); }
+    gs.forEach(function (g) {
+      var its = all.filter(function (i) { return i.gid === g.id && keep(i); });
+      if (its.length) { var lg = secLang(l, g); out.push({ title: gname(g, lg), items: sortedItems(its, lg), lang: lg }); }
+    });
+    return out;
+  }
+
+  function buildListPdf(l, which) {
+    var secs = exportSections(l, which);
+    if (!secs.length) return null;
+    var lang = U.lang, s = spaceOf(l.sp);
+    var W = 612, H = 792, M = 54, CW = W - 2 * M, FOOT = 40;
+    var INK = [0.082, 0.247, 0.518], INK2 = [0.33, 0.43, 0.6], DONE = [0.42, 0.48, 0.58], RULE = [0.76, 0.83, 0.93];
+    var GC = hexRGB(s && s.color);
+    var pages = [], ops = null, y = 0;
+    var listTitle = lname(l, lang), groupTitle = s ? gTitle(s, lang) : '';
+    var when = new Date().toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    var whichLabel = which === 'open' ? t('Unchecked only') : which === 'done' ? t('Checked only') : t('Whole list');
+    function txt(x, yy, size, bold, color, str) { ops.push('BT ' + rgbOp(color) + ' /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' Td (' + pdfText(str) + ') Tj ET'); }
+    function newPage() {
+      ops = []; pages.push(ops); y = H - M;
+      if (pages.length > 1) { // small reminder at the top of later pages
+        txt(M, y - 10, 10, true, INK2, listTitle + (groupTitle ? '  ·  ' + groupTitle : '') + '  (' + t('continued') + ')');
+        y -= 26;
+      }
+    }
+    newPage();
+    /* Header: list name, group name with its color dot, which items + date, colored rule */
+    wrapText(listTitle, 24, true, CW).forEach(function (ln) { y -= 26; txt(M, y, 24, true, INK, ln); });
+    if (groupTitle) {
+      y -= 22;
+      var cx = M + 5, cy = y + 4.2, r = 5, k = 0.5523 * r; // filled circle
+      ops.push(rgbOp(GC) + ' ' + [cx + r, cy, 'm', cx + r, cy + k, cx + k, cy + r, cx, cy + r, 'c', cx - k, cy + r, cx - r, cy + k, cx - r, cy, 'c',
+        cx - r, cy - k, cx - k, cy - r, cx, cy - r, 'c', cx + k, cy - r, cx + r, cy - k, cx + r, cy, 'c'].map(function (v) { return typeof v === 'number' ? v.toFixed(2) : v; }).join(' ') + ' f');
+      txt(M + 16, y, 13, true, INK2, t('Group') + ': ' + groupTitle);
+    }
+    y -= 18; txt(M, y, 11, false, INK2, whichLabel + '  ·  ' + when);
+    y -= 12; ops.push(rgbOp(GC, true) + ' 2 w ' + M + ' ' + y + ' m ' + (M + CW) + ' ' + y + ' l S');
+    y -= 8;
+    var IS = 12, ILH = 16.5, BOX = 10.5, TX = M + 22, TW = CW - 22;
+    secs.forEach(function (sec) {
+      var first = sec.items[0] ? wrapText(iname(sec.items[0], sec.lang), IS, false, TW).length * ILH : ILH;
+      if (sec.title) {
+        if (y - (30 + first) < M + FOOT) newPage();
+        y -= 24; txt(M, y, 14, true, INK, sec.title);
+        var cnt = sec.items.length === 1 ? t('1 item') : tv('{n} items', { n: sec.items.length });
+        txt(M + CW - textW(pdfPlain(cnt), 10, false), y, 10, false, INK2, cnt);
+        y -= 6; ops.push(rgbOp(RULE, true) + ' 0.8 w ' + M + ' ' + y + ' m ' + (M + CW) + ' ' + y + ' l S');
+        y -= 4;
+      } else y -= 6;
+      sec.items.forEach(function (it) {
+        var lines = wrapText(iname(it, sec.lang), IS, false, TW);
+        if (y - lines.length * ILH < M + FOOT) {
+          newPage();
+          if (sec.title) { y -= 14; txt(M, y, 11, true, INK, sec.title + ' (' + t('continued', sec.lang) + ')'); y -= 4; }
+        }
+        y -= ILH;
+        var by = y - 1.5;
+        ops.push(rgbOp(it.done ? DONE : INK, true) + ' 1 w ' + M + ' ' + by.toFixed(2) + ' ' + BOX + ' ' + BOX + ' re S');
+        if (it.done) ops.push(rgbOp(INK, true) + ' 1.6 w 1 J 1 j ' + (M + 2.2).toFixed(2) + ' ' + (by + 5.2).toFixed(2) + ' m ' + (M + 4.6).toFixed(2) + ' ' + (by + 2.4).toFixed(2) + ' l ' + (M + 9).toFixed(2) + ' ' + (by + 8.8).toFixed(2) + ' l S 0 J 0 j');
+        lines.forEach(function (ln, i) { if (i) y -= ILH; txt(TX, y, IS, false, it.done ? DONE : INK, ln); });
+      });
+    });
+    /* Footer on every page */
+    pages.forEach(function (p, i) {
+      ops = p;
+      txt(M, 30, 9, false, INK2, 'Family Lists  ·  ' + listTitle);
+      var pg = tv('Page {n} of {m}', { n: i + 1, m: pages.length });
+      txt(W - M - textW(pdfPlain(pg), 9, false), 30, 9, false, INK2, pg);
+    });
+    /* Write the PDF file */
+    var objs = [], kids = [];
+    objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    pages.forEach(function (p, i) {
+      var pid = 5 + i * 2, cid = pid + 1, body = p.join('\n');
+      kids.push(pid + ' 0 R');
+      objs[pid] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cid + ' 0 R >>';
+      objs[cid] = '<< /Length ' + body.length + ' >>\nstream\n' + body + '\nendstream';
+    });
+    objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';
+    objs.push(null); var n = objs.length - 1;
+    objs[n] = '<< /Title (' + pdfText(listTitle) + ') /Producer (Family Lists) >>';
+    var out = '%PDF-1.4\n%âãÏÓ\n', offs = [];
+    for (var i = 1; i <= n; i++) { offs[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+    var xref = out.length;
+    out += 'xref\n0 ' + (n + 1) + '\n0000000000 65535 f \n';
+    for (var j = 1; j <= n; j++) out += String(offs[j]).padStart(10, '0') + ' 00000 n \n';
+    out += 'trailer\n<< /Size ' + (n + 1) + ' /Root 1 0 R /Info ' + n + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    var bytes = new Uint8Array(out.length);
+    for (var b = 0; b < out.length; b++) bytes[b] = out.charCodeAt(b) & 255;
+    var fname = (pdfPlain(listTitle).replace(/[\\\/:*?"<>|]+/g, '').trim() || 'List') + ' - ' + new Date().toISOString().slice(0, 10) + '.pdf';
+    return { blob: new Blob([bytes], { type: 'application/pdf' }), name: fname };
+  }
+
+  function exportModal(l) {
+    closeMenu();
+    if (!l) return;
+    var which = U.pdfWhich || 'all';
+    var opts = [['all', t('Whole list'), t('Unchecked and checked items')], ['open', t('Unchecked only'), t('What still needs doing or buying')], ['done', t('Checked only'), t('What is already done')]];
+    var box = h('div', {}), note = h('div', { style: 'margin-top:2px;color:var(--ink2);font-weight:700;font-size:0.9rem' });
+    function count(k) { return exportSections(l, k).reduce(function (n, s2) { return n + s2.items.length; }, 0); }
+    function paint() {
+      fill(box, opts.map(function (o) {
+        var n = count(o[0]);
+        return h('button', { type: 'button', class: 'opt pick', 'aria-pressed': which === o[0] ? 'true' : 'false', disabled: !n,
+          onclick: function () { which = o[0]; paint(); } }, h('b', {}, o[1] + ' (' + n + ')'), h('span', {}, n ? o[2] : t('Nothing to export')));
+      }));
+      note.textContent = t('Empty sections are left out.');
+    }
+    if (!count(which)) which = 'all';
+    paint();
+    function make() {
+      if (!count(which)) { toast(t('Nothing to export'), false); return null; }
+      U.pdfWhich = which; saveUI();
+      return buildListPdf(l, which);
+    }
+    function download(pdf) {
+      var url = URL.createObjectURL(pdf.blob);
+      var a = h('a', { href: url, download: pdf.name, style: 'display:none' });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      toast(tv('Saved "{x}" to Downloads.', { x: pdf.name }), false);
+    }
+    var canShare = false;
+    try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) {}
+    var btns = [{ label: t('Cancel') }];
+    if (canShare) btns.push({ label: t('Share'), onClick: function () {
+      var pdf = make(); if (!pdf) return false;
+      navigator.share({ files: [new File([pdf.blob], pdf.name, { type: 'application/pdf' })], title: pdf.name }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') download(pdf); // sharing not allowed here: save it instead
+      });
+    } });
+    btns.push({ label: t('Save PDF'), kind: 'primary', onClick: function () { var pdf = make(); if (!pdf) return false; download(pdf); } });
+    openModal(tv('Export "{x}" to PDF', { x: lname(l, U.lang) }), [box, note], btns, { noFocus: true });
+  }
+
   /* ---------- lists menu ---------- */
   function openMenu(anchor) {
     closeMenu();
@@ -1699,6 +1893,7 @@
     var menu = h('div', { class: 'menu', role: 'menu', onclick: function (e) { e.stopPropagation(); } },
       rows.length ? rows : h('div', { class: 'empty' }, t('No lists yet.')),
       h('div', { class: 'mdiv' }),
+      l ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { exportModal(l); } }, h('span', { class: 'tick' }, '📄'), t('Export to PDF')) : null,
       mayEdit ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { closeMenu(); renameListModal(l); } }, h('span', { class: 'tick' }), t('Rename this list')) : null,
       mayEdit && isShared(spaceOf(l.sp)) ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { visModal(l); } }, h('span', { class: 'tick' }, '🔒'), t('Who can see this list')) : null,
       mayEdit ? h('button', { type: 'button', role: 'menuitem', class: 'mi danger', onclick: function () { closeMenu(); deleteListModal(l); } }, h('span', { class: 'tick' }), t('Delete this list')) : null,

@@ -386,7 +386,7 @@
   /* Screen text in Spanish. {n} and {x} are filled in. */
   var UI = { es: {
     'Lists': 'Listas', '+ List': '+ Lista', 'Undo': 'Deshacer', 'Show all': 'Ver todo', '+ Section': '+ Sección', 'Configure': 'Ajustes',
-    'No lists': 'Sin listas', 'Add an item': 'Agregar un artículo', 'Add': 'Agregar', 'No section': 'Sin sección', 'Items': 'Artículos',
+    'No lists': 'Sin listas', 'Add an item': 'Agregar un artículo', 'Add': 'Agregar', 'No section': 'Sin sección', 'Empty sections (hidden on the list)': 'Secciones vacías (ocultas en la lista)', 'Items': 'Artículos',
     'open': 'pendientes', 'hidden': 'ocultos', 'empty': 'vacío', 'Edit': 'Editar',
     'Hide checked items': 'Ocultar marcados', 'Show checked items': 'Mostrar marcados',
     'Everything here is checked and hidden.': 'Todo aquí está marcado y oculto.',
@@ -929,12 +929,27 @@
     }
     function paint() {
       chipsBox.replaceChildren();
+      var e = emptyRow();
+      if (e) chipsBox.append(e);
       if (!l.shop) return;
       var a = chipRow(t('Store sections'), SECTIONS);
       var b = chipRow(t('Suggested'), SUGGESTED);
       if (a) chipsBox.append(a);
       if (b) chipsBox.append(b);
     }
+    /* Empty sections are hidden on the list, so they are reachable here to rename or delete. */
+    function emptyRow() {
+      var used = {};
+      itemsOf(l).forEach(function (i) { if (i.gid) used[i.gid] = 1; });
+      var empt = sortedGroups(l).filter(function (g) { return !used[g.id]; });
+      if (!empt.length) return null;
+      return h('div', {},
+        h('div', { class: 'chiplabel' }, t('Empty sections (hidden on the list)')),
+        h('div', { class: 'chips' }, empt.map(function (g) {
+          return h('button', { type: 'button', class: 'chip', onclick: function () { closeModal(); editGroupModal(l, g); } }, '✎ ' + gname(g, U.lang));
+        })));
+    }
+
     paint();
     openModal(tv('Add a section to {x}', { x: lname(l, U.lang) }), [chipsBox, f], [
       { label: t('Done') },
@@ -1784,9 +1799,12 @@
     var gs = sortedGroups(l);
     var all = itemsOf(l);
     var loose = gs.length === 0 ? all : all.filter(function (i) { return !hasGroup(l, i.gid); });
-    if (gs.length === 0 || loose.length) parts.push(section(l, null, loose, gs.length > 0));
+    /* Sections with no items stay out of sight (still in the Add bar's section menu, and editable from "Add section"). */
+    if (gs.length === 0 || loose.length) parts.push(section(l, null, loose, gs.length > 0 && loose.length > 0));
+    else if (!all.length) parts.push(section(l, null, [], false));
     gs.forEach(function (g) {
-      parts.push(section(l, g, all.filter(function (i) { return i.gid === g.id; }), true));
+      var its = all.filter(function (i) { return i.gid === g.id; });
+      if (its.length) parts.push(section(l, g, its, true));
     });
     return parts;
   }

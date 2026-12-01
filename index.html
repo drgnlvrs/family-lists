@@ -1729,7 +1729,7 @@
           h('h1', { title: l ? lname(l, U.lang) : '' }, l ? lname(l, U.lang) : (cs ? gTitle(cs) : t('No lists'))),
           h('div', { class: 'subrow' },
             cs ? h('button', { type: 'button', class: 'gchip', onclick: function () { groupModal(cs); }, title: t('Group info') },
-              dot(cs.color), h('span', { class: 'gname' }, gTitle(cs)), h('span', { class: 'gcount', 'aria-label': membersLabel(cs) }, '· 👥 ' + cs.n)) : null,
+              dot(cs.color), h('span', { class: 'gname' }, gTitle(cs)), typeof cs.n === 'number' ? h('span', { class: 'gcount', 'aria-label': membersLabel(cs) }, '· 👥 ' + cs.n) : null) : null, /* no member count yet (older saved group info): show nothing, not 'undefined' */
             h('button', { type: 'button', class: 'guidelink infob', 'aria-label': t('Info'), title: t('Info'), onclick: function () { guideModal(); } }, 'i'))),
         h('button', { type: 'button', class: 'barbtn outline', 'aria-haspopup': 'menu', onclick: function (e) { openMenu(e.currentTarget); } }, t('Lists'), icon('chev', 18)),
         h('button', { type: 'button', class: 'barbtn solid', onclick: function () { newListModal(); } }, t('+ List'))),

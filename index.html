@@ -500,7 +500,7 @@
     'Who can see "{x}"?': '¿Quién puede ver "{x}"?', 'Only the people ticked see this list. The group owner always can.': 'Solo las personas marcadas ven esta lista. El dueño del grupo siempre puede.',
     '{n} of {m} can see it': '{n} de {m} pueden verla', 'Loading…': 'Cargando…', 'History': 'Historial', 'Nothing yet.': 'Nada todavía.', 'Created by': 'Creado por',
     '{n} open of {m}': '{n} pendientes de {m}', 'by': 'por', 'List Groups': 'Grupos de listas', 'Who can see it': 'Quién puede verla',
-    'No lists yet. + List': 'Aún no hay listas. + Lista', 'Who can see this list': 'Quién puede ver esta lista', 'Group: {x}': 'Grupo: {x}',
+    'No lists yet. + List': 'Aún no hay listas. + Lista', 'Share this list': 'Compartir esta lista', 'New group for this list': 'Grupo nuevo para esta lista', 'Share with': 'Compartir con', 'Share "{x}"': 'Compartir "{x}"', 'Now in: {x}': 'Ahora en: {x}', 'Move this list to a group. Everyone in that group can see it.': 'Pasa esta lista a un grupo. Todos en ese grupo pueden verla.', 'Pick at least one person to share with.': 'Elige al menos una persona para compartir.', 'Shared "{x}" with {y}.': 'Se compartió "{x}" con {y}.', 'Who can see this list': 'Quién puede ver esta lista', 'Group: {x}': 'Grupo: {x}',
     'List Groups (admin)': 'Grupos de listas (admin)', 'Group info': 'Info del grupo', 'Info': 'Info', 'added by': 'agregado por',
     'Only {x} or the group owner can change this item.': 'Solo {x} o el dueño del grupo pueden cambiar este artículo.', 'the person who added it': 'quien lo agregó',
     '{x} has no lists yet. Tap "+ List" to make one.': '{x} aún no tiene listas. Toca "+ Lista" para crear una.',
@@ -1045,7 +1045,7 @@
     ['✅', '#0b62a8', 'Check it off', 'Tap the box. Done things get crossed out and sink below the rest. The eye on a section hides them.', 'Palomea', 'Toca la casilla. Lo hecho se tacha y baja. El ojo de una sección lo oculta.'],
     ['↩️', '#ff7a59', 'Oops? Undo!', 'Undo steps back through every change since you opened Lists.', '¿Ups? ¡Deshacer!', 'Deshacer regresa cada cambio desde que abriste Listas.'],
     ['👥', '#c05fb0', 'Your groups', 'Your lists live in groups. Yours is just for you until you invite someone. Tap the group name at the top to see who\'s in it.', 'Tus grupos', 'Tus listas viven en grupos. El tuyo es solo para ti hasta que invites a alguien. Toca el nombre del grupo arriba para ver quién está.'],
-    ['🤝', '#7F77DD', 'Share', 'Invite people to your group, or make one shared group (like "Baseball") and keep your own lists private.', 'Comparte', 'Invita gente a tu grupo, o crea un grupo compartido (como "Béisbol") y deja tus listas privadas.'],
+    ['🤝', '#7F77DD', 'Share', 'Open the list, tap Lists ▾ > Share this list, then pick a group or make a new one with the people you want. Your other lists stay private.', 'Comparte', 'Abre la lista, toca Listas ▾ > Compartir esta lista y elige un grupo o crea uno nuevo con quien quieras. Tus otras listas siguen privadas.'],
     ['📋', '#f39c34', 'Switch lists', 'Lists ▾ shows every list you can see, by group. + List makes a new one.', 'Cambia de lista', 'Listas ▾ muestra cada lista que puedes ver, por grupo. + Lista crea una nueva.'],
     ['🌐', '#29a3d6', 'English or Español', 'The globe switches everything; each section has its own EN/ES too. Spanish names fill in by themselves.', 'Inglés o español', 'El globo cambia todo; cada sección tiene su EN/ES. Los nombres en español se llenan solos.']
   ];
@@ -1509,6 +1509,60 @@
       return every ? '' : keys.join(',');
     } };
   }
+  /* Dec 2, 2026: share a list from the list itself - move it into another group, or make a new group for it right here. */
+  function shareListModal(l) {
+    closeMenu();
+    if (!l) return;
+    var here = l.sp, others = spaces().filter(function (x) { return x.key !== here; });
+    var can = prof().canCreate, pick = others.length ? others[0].key : (can ? '+new' : '');
+    var box = h('div', { class: 'plist' }), newBox = h('div'), fn = null, pp = null;
+    function row(key, label, sub) {
+      var rb = h('input', { type: 'radio', name: 'sh-to', checked: pick === key, onchange: function () { pick = key; paintNew(); } });
+      return h('label', { class: 'prow' }, rb, h('span', { class: 'pn' }, label, sub ? h('span', { class: 'ds' }, ' · ' + sub) : null));
+    }
+    function paintNew() {
+      if (pick !== '+new') { fill(newBox, null); return; }
+      if (fn) { fill(newBox, [fn, h('div', { class: 'lbl', style: 'font-size:0.86rem;font-weight:800;margin:4px 0 6px' }, t('Share with')), pp.el]); return; }
+      fill(newBox, h('div', { class: 'empty' }, t('Loading…')));
+      loadPeople(function (list) {
+        fn = textField('sh-gname', t('Group name'), lname(l, U.lang), '');
+        pp = peoplePicker(list, [me()]);
+        if (pick === '+new') paintNew();
+      });
+    }
+    fill(box, others.map(function (x) { return row(x.key, gTitle(x), membersLabel(x)); })
+      .concat(can ? [row('+new', '＋ ' + t('New group for this list'), '')] : []));
+    if (!others.length && !can) { toast(t('You already have a shared group. Each person can make one.'), false); return; }
+    var now = spaceOf(here);
+    openModal(tv('Share "{x}"', { x: lname(l, U.lang) }), [
+      h('p', {}, now ? tv('Now in: {x}', { x: gTitle(now) + ' · ' + membersLabel(now) }) : null),
+      h('p', {}, t('Move this list to a group. Everyone in that group can see it.')), box, newBox], [
+      { label: t('Cancel') },
+      { label: t('Share'), kind: 'primary', onClick: function () {
+          if (!pick) return false;
+          if (pick !== '+new') { moveList(l, pick); return; }
+          if (!fn) return false;
+          var name = val(fn), who = pp.picked();
+          if (!name) { fn.querySelector('input').focus(); return false; }
+          if (!who.length) { toast(t('Pick at least one person to share with.'), false); return false; }
+          gpost('groupCreate', { name: name, purpose: '', members: who }, '', function (res) { if (res && res.key) moveList(l, res.key); });
+      } }], { noFocus: true });
+    paintNew();
+  }
+  /* Moves a list (sections and items too) into another group: new copies there, the old ones deleted. Undo works. */
+  function moveList(l, toKey) {
+    var to = spaceOf(toKey), gmap = {};
+    mutate('"' + l.name + '"', function () {
+      var nl = clone(l); delete nl._d; nl.id = uid('l'); nl.sp = toKey; nl.vis = ''; nl.cby = ''; nl.del = 0;
+      put('lists', nl);
+      groupsOf(l).forEach(function (g) { var ng = clone(g); delete ng._d; gmap[g.id] = ng.id = uid('g'); ng.lid = nl.id; ng.sp = toKey; put('groups', ng); });
+      itemsOf(l).forEach(function (i) { var ni = clone(i); delete ni._d; ni.id = uid('i'); ni.lid = nl.id; ni.gid = gmap[i.gid] || ''; ni.sp = toKey; ni.bk = ''; put('items', ni); });
+      itemsOf(l).forEach(function (i) { edit('items', i, { del: 1 }); });
+      groupsOf(l).forEach(function (g) { edit('groups', g, { del: 1 }); });
+      edit('lists', l, { del: 1 });
+      U.space = toKey; U.active = nl.id; draft = '';
+    }, tv('Shared "{x}" with {y}.', { x: lname(l, U.lang), y: to ? gTitle(to) : '' }));
+  }
   function visModal(l) {
     closeMenu();
     var s = spaceOf(l.sp); if (!s) return;
@@ -1895,6 +1949,7 @@
       h('div', { class: 'mdiv' }),
       l ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { exportModal(l); } }, h('span', { class: 'tick' }, '📄'), t('Export to PDF')) : null,
       mayEdit ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { closeMenu(); renameListModal(l); } }, h('span', { class: 'tick' }), t('Rename this list')) : null,
+      mayEdit && C && C.token && C.mode !== 'local' ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { shareListModal(l); } }, h('span', { class: 'tick' }, '👥'), t('Share this list')) : null,
       mayEdit && isShared(spaceOf(l.sp)) ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { visModal(l); } }, h('span', { class: 'tick' }, '🔒'), t('Who can see this list')) : null,
       mayEdit ? h('button', { type: 'button', role: 'menuitem', class: 'mi danger', onclick: function () { closeMenu(); deleteListModal(l); } }, h('span', { class: 'tick' }), t('Delete this list')) : null,
       cs && C && C.token ? [h('div', { class: 'mdiv' }),

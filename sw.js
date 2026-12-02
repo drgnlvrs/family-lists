@@ -1,6 +1,6 @@
 /* Family Lists offline support: the app's own files are kept on the phone so it opens with no connection.
    Bump VERSION whenever the app files change; phones pick up the new copy on the next open. */
-var VERSION = 'fl-v13';
+var VERSION = 'fl-v14';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'apple-touch-icon.png', 'favicon-48.png', 'apps-script/Code.gs'];
 
@@ -28,7 +28,7 @@ self.addEventListener('fetch', function (e) {
   }
   if (url.origin !== self.location.origin) return;
   /* App files: the network first (so updates show up), the saved copy when offline. */
-  var net = fetch(req).then(function (res) {
+  var net = fetch(req, { cache: 'no-cache' }).then(function (res) { // Dec 2, 2026: skip the browser's 10-minute copy so updates show on the next open
     if (res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
     return res;
   });

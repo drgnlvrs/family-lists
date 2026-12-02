@@ -500,7 +500,7 @@
     'Who can see "{x}"?': '¿Quién puede ver "{x}"?', 'Only the people ticked see this list. The group owner always can.': 'Solo las personas marcadas ven esta lista. El dueño del grupo siempre puede.',
     '{n} of {m} can see it': '{n} de {m} pueden verla', 'Loading…': 'Cargando…', 'History': 'Historial', 'Nothing yet.': 'Nada todavía.', 'Created by': 'Creado por',
     '{n} open of {m}': '{n} pendientes de {m}', 'by': 'por', 'List Groups': 'Grupos de listas', 'Who can see it': 'Quién puede verla',
-    'No lists yet. + List': 'Aún no hay listas. + Lista', 'Share this list': 'Compartir esta lista', 'New group for this list': 'Grupo nuevo para esta lista', 'Share with': 'Compartir con', 'Share "{x}"': 'Compartir "{x}"', 'Now in: {x}': 'Ahora en: {x}', 'Move this list to a group. Everyone in that group can see it.': 'Pasa esta lista a un grupo. Todos en ese grupo pueden verla.', 'Pick at least one person to share with.': 'Elige al menos una persona para compartir.', 'Shared "{x}" with {y}.': 'Se compartió "{x}" con {y}.', 'Who can see this list': 'Quién puede ver esta lista', 'Group: {x}': 'Grupo: {x}',
+    'No lists yet. + List': 'Aún no hay listas. + Lista', 'Share this list': 'Compartir esta lista', 'Add an existing list': 'Agregar una lista existente', 'No other lists to add.': 'No hay otras listas para agregar.', 'Add lists to {x}': 'Agregar listas a {x}', 'Pick the lists to move into this group. Everyone in it can see them.': 'Elige las listas que pasan a este grupo. Todos en él pueden verlas.', 'Pick at least one list.': 'Elige al menos una lista.', 'New group for this list': 'Grupo nuevo para esta lista', 'Share with': 'Compartir con', 'Share "{x}"': 'Compartir "{x}"', 'Now in: {x}': 'Ahora en: {x}', 'Move this list to a group. Everyone in that group can see it.': 'Pasa esta lista a un grupo. Todos en ese grupo pueden verla.', 'Pick at least one person to share with.': 'Elige al menos una persona para compartir.', 'Shared "{x}" with {y}.': 'Se compartió "{x}" con {y}.', 'Who can see this list': 'Quién puede ver esta lista', 'Group: {x}': 'Grupo: {x}',
     'List Groups (admin)': 'Grupos de listas (admin)', 'Group info': 'Info del grupo', 'Info': 'Info', 'added by': 'agregado por',
     'Only {x} or the group owner can change this item.': 'Solo {x} o el dueño del grupo pueden cambiar este artículo.', 'the person who added it': 'quien lo agregó',
     '{x} has no lists yet. Tap "+ List" to make one.': '{x} aún no tiene listas. Toca "+ Lista" para crear una.',
@@ -1468,6 +1468,7 @@
       h('div', { class: 'mlist' }, rows),
       h('div', { class: 'mbtns', style: 'justify-content:flex-start' },
         boss ? h('button', { type: 'button', class: 'btn primary', onclick: function () { closeModal(); inviteModal(s); } }, '+ ' + t('Invite people')) : null,
+        movableTo(s.key).length ? h('button', { type: 'button', class: 'btn primary', onclick: function () { closeModal(); addListsModal(s); } }, '📋 ' + t('Add an existing list')) : null,
         boss ? h('button', { type: 'button', class: 'btn', onclick: function () { closeModal(); editGroupInfo(s); } }, t('Edit')) : null,
         s.owner !== mine ? h('button', { type: 'button', class: 'btn danger', onclick: function () { closeModal(); quitModal(s); } }, t('Quit group')) : null,
         boss && s.kind === 'shared' ? h('button', { type: 'button', class: 'btn danger', onclick: function () { closeModal(); deleteGroupAsk(s); } }, t('Delete group')) : null)
@@ -1548,6 +1549,29 @@
           gpost('groupCreate', { name: name, purpose: '', members: who }, '', function (res) { if (res && res.key) moveList(l, res.key); });
       } }], { noFocus: true });
     paintNew();
+  }
+  /* Lists this person may move into group toKey: their lists (or lists in groups they own) that live in another group. */
+  function movableTo(toKey) {
+    if (!C || !C.token || C.mode === 'local') return [];
+    return allLists().filter(function (x) { return x.sp && x.sp !== toKey && canList(x, spaceOf(x.sp)); });
+  }
+  /* Dec 2, 2026: from a group, pick existing lists to bring into it (they move here with everything in them). */
+  function addListsModal(s) {
+    closeMenu();
+    var lists = movableTo(s.key), picked = {};
+    if (!lists.length) { toast(t('No other lists to add.'), false); return; }
+    var rows = lists.map(function (x) {
+      var from = spaceOf(x.sp);
+      var cb = h('input', { type: 'checkbox', onchange: function () { if (cb.checked) picked[x.id] = 1; else delete picked[x.id]; } });
+      return h('label', { class: 'prow' }, cb, h('span', { class: 'pn' }, lname(x, U.lang), from ? h('span', { class: 'ds' }, ' · ' + gTitle(from)) : null));
+    });
+    openModal(tv('Add lists to {x}', { x: gTitle(s) }), [h('p', {}, t('Pick the lists to move into this group. Everyone in it can see them.')), h('div', { class: 'plist' }, rows)], [
+      { label: t('Cancel') },
+      { label: t('Add'), kind: 'primary', onClick: function () {
+          var ids = Object.keys(picked);
+          if (!ids.length) { toast(t('Pick at least one list.'), false); return false; }
+          ids.forEach(function (id) { var x = D.lists[id]; if (x && !x.del) moveList(x, s.key); });
+      } }], { noFocus: true });
   }
   /* Moves a list (sections and items too) into another group: new copies there, the old ones deleted. Undo works. */
   function moveList(l, toKey) {
@@ -2037,6 +2061,7 @@
       return [h('div', { class: 'emptyapp' }, waiting ? t('Loading your lists…') : (cs && U.space === cs.key ? tv('{x} has no lists yet. Tap "+ List" to make one.', { x: gTitle(cs) }) : t('No lists yet. Tap "+ List" to make one.')),
         cs && U.space === cs.key && !waiting ? h('div', { class: 'mbtns', style: 'justify-content:center' },
           h('button', { type: 'button', class: 'btn primary', onclick: function () { newListModal(cs.key); } }, t('+ List')),
+          movableTo(cs.key).length ? h('button', { type: 'button', class: 'btn primary', onclick: function () { addListsModal(cs); } }, '📋 ' + t('Add an existing list')) : null,
           h('button', { type: 'button', class: 'btn', onclick: function () { groupModal(cs); } }, '👥 ' + t('Group info'))) : null)];
     }
     var parts = [];

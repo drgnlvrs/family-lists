@@ -93,7 +93,7 @@
   }
   .barbtn.outline { background: transparent; border: 2px solid #fff; color: #fff; }
   .barbtn.solid { background: #fff; border: 2px solid #fff; color: var(--bar); }
-  .bar2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-top: 6px; }
+  .bar2 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin-top: 6px; }
   .act {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     min-height: 56px; padding: 4px 1px; background: none; border: none; border-radius: 10px;
@@ -512,7 +512,7 @@
     'What is already done': 'Lo que ya está hecho', 'Nothing to export': 'Nada que exportar', 'Empty sections are left out.': 'Las secciones vacías no se incluyen.',
     'Share': 'Compartir', 'Save PDF': 'Guardar PDF', 'Saved "{x}" to Downloads.': 'Se guardó "{x}" en Descargas.', 'continued': 'continúa',
     '1 item': '1 artículo', '{n} items': '{n} artículos', 'Page {n} of {m}': 'Página {n} de {m}',
-    'Export / Send': 'Exportar / Enviar', 'Export "{x}"': 'Exportar "{x}"', 'Format': 'Formato', 'Download': 'Descargar', 'WhatsApp': 'WhatsApp',
+    'Export / Send': 'Exportar / Enviar', 'Export': 'Exportar', 'Export "{x}"': 'Exportar "{x}"', 'Format': 'Formato', 'Download': 'Descargar', 'WhatsApp': 'WhatsApp',
     'Opens on any phone or computer': 'Se abre en cualquier teléfono o computadora', 'Edit it in Word or Google Docs': 'Edítalo en Word o Google Docs',
     'Send by WhatsApp': 'Enviar por WhatsApp', 'Send as message': 'Enviar como mensaje', 'OK': 'OK',
     'To send the file: in WhatsApp, open the chat, tap 📎 › Document, and pick it from Downloads.': 'Para enviar el archivo: en WhatsApp abre el chat, toca 📎 › Documento y elígelo de Descargas.',
@@ -560,6 +560,7 @@
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>',
+    share: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/>',
     sliders: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/>'
   };
@@ -2133,6 +2134,7 @@
         act('undo', history.length ? t('Undo') + ' (' + history.length + ')' : t('Undo'), undoStep, !history.length),
         act('eye', t('Show all'), showAllModal, !hc),
         act('folder', t('+ Section'), function () { addGroupModal(l); }, !l),
+        act('share', t('Export'), function () { exportModal(l); }, !l),
         act('globe', LANGNAME[U.lang], toggleGlobalLang),
         act('sliders', t('Configure'), configModal))
     ];

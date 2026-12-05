@@ -1,4 +1,4 @@
-/* ===== List & Item Chat (Dec 5, 2026) - ADMIN ONLY until it's polished (on() below + CHAT_ADMIN_ONLY in apps-script/Chat.gs).
+/* ===== List & Item Chat (Dec 5, 2026) - for everyone who uses Lists (admin-only switch: CHAT_ADMIN_ONLY in apps-script/Chat.gs).
  * Every list in a shared group has a List chat, and every item can have its own item talk (personal lists: no chat).
  * Uses the app's own helpers (window.FL from index.html: h, t, modals, toast, post, records) - nothing written twice.
  * Hooks the app calls (window.FLC): chatBtn (top bar), bubble (each item), listUnread + chatOnly + newMsgsLabel (Lists menu),
@@ -24,7 +24,7 @@
   var PURL = {}, PBLOB = {}, PWANT = {};
 
   /* ---------- who / where ---------- */
-  function on() { var C = F.C(); return !!(C && C.token && C.mode !== 'local' && F.prof().admin); }
+  function on() { var C = F.C(); return !!(C && C.token && C.mode !== 'local'); }
   function chatSp(key) { if (!on()) return null; var s = F.spaceOf(key); return F.isShared(s) ? s : null; }
   function user() { var C = F.C(); return String((C && C.user) || '').trim(); }
   function PID() { return F.me() + '~' + user().toLowerCase(); }

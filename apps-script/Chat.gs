@@ -2,7 +2,7 @@
  * Every list in a shared group has a List chat, and every item can have its own item talk.
  * Personal groups (only one member) have no chat. Everyone in the group can use its chats,
  * lists hidden from them with "Who can see this list" included.
- * ADMIN ONLY while CHAT_ADMIN_ONLY is true (set it to false when it's polished).
+ * Live for everyone (CHAT_ADMIN_ONLY = true would make it admin only again).
  *
  * Stored in each group's own sheet (made when first needed):
  *   Chat      one row per message. iid blank = the List chat; otherwise the item's talk.
@@ -16,7 +16,7 @@
  *   so an admin's urgent message also goes to the admin's other devices.
  * One action, chat, with op: pull | send | preview | photo (routed from doPost in Code.gs).
  * ------------------------------------------------------------------------------------------------ */
-var CHAT_ADMIN_ONLY = true;
+var CHAT_ADMIN_ONLY = false; // live for everyone since Dec 5, 2026 (true = admin only)
 var CHAT_TABS = {
   Chat: ['id', 'lid', 'iid', 'pid', 'by', 'name', 'text', 'ph', 'pd', 'url', 'lt', 'ld', 'li', 'urg', 'ln', 'it', 'at', 's', 'del'],
   ChatSeen: ['c', 'pid', 'name', 'u', 'at', 's']

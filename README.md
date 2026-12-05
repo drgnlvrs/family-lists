@@ -11,16 +11,15 @@ Live: https://drgnlvrs.github.io/family-lists/
 | File | What it does |
 |---|---|
 | `index.html` | The app: lists, sections, items, groups, sharing, export, Info guide (English + Spanish). |
-| `chat.js`, `chat.css` | List & Item Chat (admin only for now, see below). Uses the app's own helpers (`window.FL`); the app calls it through `window.FLC`. |
+| `chat.js`, `chat.css` | List & Item Chat (see below). Uses the app's own helpers (`window.FL`); the app calls it through `window.FLC`. |
 | `chat-photo.js` | Chat photos: upright, straightened, cropped and resized on the phone before sending. |
 | `sw.js` | Offline copy of the app files. Bump `VERSION` whenever an app file changes. |
 | `apps-script/Code.gs` | The sheet script: sign-in, groups, sync. |
 | `apps-script/Chat.gs` | The sheet script's chat part (a second file in the same Apps Script project). |
 
-## List & Item Chat (Dec 5, 2026) - admin only
+## List & Item Chat (Dec 5, 2026)
 
-Only the admin account sees it until it is polished. To open it to everyone: set `CHAT_ADMIN_ONLY = false`
-in `apps-script/Chat.gs` (and redeploy the script) and remove `F.prof().admin` from `on()` in `chat.js`.
+Live for everyone who uses Lists. (`CHAT_ADMIN_ONLY = true` in `apps-script/Chat.gs` would make it admin only again.)
 
 - Every list in a shared group has a **List chat**; every item can have its own **item talk** (tap "+ talk" next to it).
   Personal (unshared) lists have no chat. Everyone in the group can use its chats, hidden lists included.

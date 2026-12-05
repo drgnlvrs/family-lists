@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="chat.css">
 <style>
   /* Phone app shell: blue app bar on top, scrolling lists in the middle, fixed add bar at the bottom. */
   :root {
@@ -1096,12 +1097,12 @@
         fill(body, h('div', { class: 'gd-hero' }, h('i'), h('i'), h('i'),
           h('h3', {}, es ? '¡Hola! Así funciona 📝' : 'Hi! Here\'s how it works 📝'),
           h('p', {}, es ? 'Unas cosas rápidas y listo.' : 'A few quick things and you\'re a pro.')),
-          QUICK.map(function (g) {
+          QUICK.concat(window.FLC && FLC.on() ? FLC.QUICK : []).map(function (g) {
             return h('div', { class: 'gd-card', style: '--gc:' + g[1] }, h('span', { class: 'gi', 'aria-hidden': 'true' }, g[0]),
               h('div', {}, h('b', {}, es ? g[4] : g[2]), h('span', {}, es ? g[5] : g[3])));
           }));
       } else {
-        fill(body, HOW.map(function (sec) {
+        fill(body, HOW.concat(window.FLC && FLC.on() ? FLC.HOW : []).map(function (sec) {
           return h('div', { class: 'how' }, h('b', {}, es ? sec[1] : sec[0]), h('ul', {}, sec[2].map(function (r) { return h('li', {}, es ? r[1] : r[0]); })));
         }));
       }
@@ -1741,6 +1742,7 @@
     }
     function done() {
       syncing = false; refreshStatus();
+      if (window.FLC) FLC.poll(); // List & Item Chat: unread counts (chat.js)
       if (syncAgain) { syncAgain = false; syncSoon(); }
     }
     next();
@@ -2076,18 +2078,23 @@
     var l = cur(), cs = curSpace();
     var r = anchor.getBoundingClientRect();
     var sps = spaces(), rows = [], ls = allLists();
+    var CU = window.FLC ? FLC.listUnread : function () { return 0; }; // List & Item Chat (chat.js): lists with new messages go first
+    var hot = ls.filter(function (x) { return CU(x.id, x.sp) > 0; });
     function menuRow(x) {
       var open = itemsOf(x).filter(function (i) { return !i.done; }).length;
       var on = x.id === (l && l.id);
       return h('button', { type: 'button', role: 'menuitem', class: 'mi', 'aria-current': on ? 'true' : 'false',
         onclick: function () { U.active = x.id; U.space = x.sp; draft = ''; saveUI(); closeMenu(); render(); document.getElementById('content').scrollTop = 0; } },
-        h('span', { class: 'tick' }, on ? icon('check', 20) : null), h('span', { class: 'mname' }, lname(x, U.lang), x.vis ? ' 🔒' : ''), h('span', { class: 'cnt' }, open + ' ' + t('open')));
+        h('span', { class: 'tick' }, on ? icon('check', 20) : null), h('span', { class: 'mname' }, lname(x, U.lang), x.vis ? ' 🔒' : ''),
+        CU(x.id, x.sp) ? h('span', { class: 'ubadge', 'aria-label': CU(x.id, x.sp) + ' 💬' }, '💬 ' + CU(x.id, x.sp)) : h('span', { class: 'cnt' }, open + ' ' + t('open')));
     }
+    if (hot.length && window.FLC) { rows.push(h('div', { class: 'mhead' }, FLC.newMsgsLabel())); hot.forEach(function (x) { rows.push(menuRow(x)); }); ls = ls.filter(function (x) { return hot.indexOf(x) === -1; }); }
     if (sps.length > 1) sps.forEach(function (sx) {
       rows.push(h('button', { type: 'button', class: 'mhead', onclick: function () { closeMenu(); groupModal(sx); } }, dot(sx.color), gTitle(sx), h('span', { class: 'mcount' }, membersLabel(sx))));
       var mine = ls.filter(function (x) { return x.sp === sx.key; });
+      if (window.FLC) FLC.chatOnly(sx.key).forEach(function (r) { rows.push(r); });
       if (mine.length) mine.forEach(function (x) { rows.push(menuRow(x)); });
-      else rows.push(h('button', { type: 'button', class: 'mi mempty', onclick: function () { closeMenu(); newListModal(sx.key); } }, h('span', { class: 'tick' }), t('No lists yet. + List')));
+      else if (!hot.some(function (x) { return x.sp === sx.key; })) rows.push(h('button', { type: 'button', class: 'mi mempty', onclick: function () { closeMenu(); newListModal(sx.key); } }, h('span', { class: 'tick' }), t('No lists yet. + List')));
     });
     else ls.forEach(function (x) { rows.push(menuRow(x)); });
     var mayEdit = l && canList(l, spaceOf(l.sp));
@@ -2127,6 +2134,7 @@
           h('div', { class: 'subrow' },
             cs ? h('button', { type: 'button', class: 'gchip', onclick: function () { groupModal(cs); }, title: t('Group info') },
               dot(cs.color), h('span', { class: 'gname' }, gTitle(cs)), typeof cs.n === 'number' ? h('span', { class: 'gcount', 'aria-label': membersLabel(cs) }, '· 👥 ' + cs.n) : null) : null, /* no member count yet (older saved group info): show nothing, not 'undefined' */
+            window.FLC ? FLC.chatBtn(l) : null, // List & Item Chat (chat.js)
             h('button', { type: 'button', class: 'guidelink infob', 'aria-label': t('Info'), title: t('Info'), onclick: function () { guideModal(); } }, 'i'))),
         h('button', { type: 'button', class: 'barbtn outline', 'aria-haspopup': 'menu', onclick: function (e) { openMenu(e.currentTarget); } }, t('Lists'), icon('chev', 18)),
         h('button', { type: 'button', class: 'barbtn solid', onclick: function () { newListModal(); } }, t('+ List'))),
@@ -2142,12 +2150,13 @@
 
   function itemRow(l, it, lang, s) {
     var name = iname(it, lang), shared = isShared(s), may = canItem(it, s);
-    return h('div', { class: 'item' + (it.done ? ' done' : '') },
+    return h('div', { class: 'item' + (it.done ? ' done' : ''), 'data-iid': it.id },
       h('label', { class: 'chk' },
         h('input', { type: 'checkbox', checked: !!it.done, 'aria-label': name,
           onchange: function () { mutate('"' + it.text + '"', function () { edit('items', it, { done: it.done ? 0 : 1 }); }); } })),
       h('button', { type: 'button', class: 'itext', onclick: function () { editItemModal(l, it); } }, name,
         shared && it.by ? h('span', { class: 'byline' }, t('added by', lang) + ' ' + it.by) : null),
+      window.FLC ? FLC.bubble(l, it) : null, // item talk (chat.js)
       may ? h('button', { type: 'button', class: 'xbtn', 'aria-label': t('Remove') + ' ' + name, onclick: function () { removeItem(l, it); } }, icon('x', 22))
         : h('span', { class: 'xbtn nox', 'aria-hidden': 'true' }));
   }
@@ -2241,11 +2250,19 @@
     bar.replaceChildren.apply(bar, renderAddbar(l));
     if (focused) { var ni = document.getElementById('new-item'); if (ni) { ni.focus(); try { ni.setSelectionRange(caret, caret); } catch (e) {} } }
     document.documentElement.setAttribute('lang', U.lang);
+    if (window.FLC) FLC.after(l); // List & Item Chat (chat.js)
   }
   /* After a sync: redraw, but leave an open edit window alone. */
   function renderSoft() { render(); refreshStatus(); }
 
   window.__fl = { D: function () { return D; }, U: function () { return U; }, C: function () { return C; }, sync: syncNow };
+  /* For the List & Item Chat (chat.js, admin only for now): the app's own helpers, so nothing is written twice. */
+  window.FL = { h: h, fill: fill, t: t, tv: tv, icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, closeMenu: closeMenu,
+    post: post, uid: uid, readJSON: readJSON, writeJSON: writeJSON, render: render, cur: cur, spaces: spaces, spaceOf: spaceOf, isShared: isShared,
+    prof: prof, me: me, gTitle: gTitle, itemsOf: itemsOf, lname: lname, gname: gname, iname: iname, embed: EMBED,
+    D: function () { return D; }, U: function () { return U; }, C: function () { return C; },
+    addEs: function (o) { Object.assign(UI.es, o); },
+    show: function (lid, sp) { U.active = lid; U.space = sp; draft = ''; saveUI(); render(); } };
   render();
 
   /* ---------- start up ---------- */
@@ -2270,5 +2287,7 @@
   }
 })();
 </script>
+<script src="chat-photo.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>

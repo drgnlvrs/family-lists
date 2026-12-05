@@ -21,6 +21,9 @@
  * them (by); only the adder (bk) and the group owner can edit or delete an item - anyone who sees it can check it.
  * Every group change goes in tab GroupLog (when, who, what). Admins see everything (adminGroups).
  *
+ * LIST & ITEM CHAT (Dec 5, 2026): Chat.gs (a second file in this project). Action chat; sync_ tells it when items or
+ * lists are deleted or brought back (chatGone_), so an item's talk goes with the item.
+ *
  * Deploy: Deploy > Manage deployments > edit > new version (same link). Execute as: Me. Access: Anyone.
  * Rows are matched by id; the newest change (column u) wins, item by item. Deleted rows stay with del = 1.
  * Column s is when the sheet received the change; phones ask for everything newer than their last s.
@@ -71,7 +74,8 @@ function doPost(e) {
       groupQuit: function (w) { return groupQuit_(w, req); },
       groupEdit: function (w) { return groupEdit_(w, req); },
       groupDelete: function (w) { return groupDelete_(w, req); },
-      adminGroups: function (w) { return adminGroups_(w); }
+      adminGroups: function (w) { return adminGroups_(w); },
+      chat: function (w) { return typeof chat_ === 'function' ? chat_(w, req) : { ok: false, error: 'OFF' }; } // Chat.gs
     }[a];
     if (fn) return json_(withWho_(req, fn));
     return json_({ ok: false, error: 'BAD' });
@@ -683,6 +687,7 @@ function sync_(who, req) {
     var maxS = lastS;
     var translated = 0;
     var visMoved = {}, visible = {};
+    var flips = { lists: {}, items: {} }; // deleted or brought back -> their chats follow (Chat.gs)
 
     ['lists', 'groups', 'items'].forEach(function (k) {
       var sh = ss.getSheetByName(KIND_TAB[k]);
@@ -715,6 +720,7 @@ function sync_(who, req) {
             if (!mayEdit) { var d = row[C.done], uu = row[C.u]; row = oi.slice(); row[C.done] = d; row[C.u] = uu; row[C.s] = String(now); } // anyone may check it off
           }
         } else if (!rec.by) row[C.by] = by;
+        if (i !== undefined && flips[k] && !Number(rows[i][C.del]) !== !Number(row[C.del])) flips[k][rec.id] = Number(row[C.del]) ? 1 : 0;
         if (i === undefined) { idx[rec.id] = rows.length; rows.push(row); } else rows[i] = row;
         changed = true;
       });
@@ -755,6 +761,9 @@ function sync_(who, req) {
       }).map(function (r) { return fromRow_(cols, r); });
     });
 
+    if ((Object.keys(flips.items).length || Object.keys(flips.lists).length) && typeof chatGone_ === 'function') {
+      try { chatGone_(ss, key, flips); } catch (x) { console.error(x); }
+    }
     props.setProperty(lastSKey_(key), String(maxS));
     out.now = maxS;
     out.vis = Object.keys(visible);

@@ -5,3 +5,35 @@ to a Google Sheet through a small Apps Script (`apps-script/Code.gs`). The lists
 in the owner's private Google Sheet - nothing personal is stored in this repository.
 
 Live: https://drgnlvrs.github.io/family-lists/
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | The app: lists, sections, items, groups, sharing, export, Info guide (English + Spanish). |
+| `chat.js`, `chat.css` | List & Item Chat (admin only for now, see below). Uses the app's own helpers (`window.FL`); the app calls it through `window.FLC`. |
+| `chat-photo.js` | Chat photos: upright, straightened, cropped and resized on the phone before sending. |
+| `sw.js` | Offline copy of the app files. Bump `VERSION` whenever an app file changes. |
+| `apps-script/Code.gs` | The sheet script: sign-in, groups, sync. |
+| `apps-script/Chat.gs` | The sheet script's chat part (a second file in the same Apps Script project). |
+
+## List & Item Chat (Dec 5, 2026) - admin only
+
+Only the admin account sees it until it is polished. To open it to everyone: set `CHAT_ADMIN_ONLY = false`
+in `apps-script/Chat.gs` (and redeploy the script) and remove `F.prof().admin` from `on()` in `chat.js`.
+
+- Every list in a shared group has a **List chat**; every item can have its own **item talk** (tap "+ talk" next to it).
+  Personal (unshared) lists have no chat. Everyone in the group can use its chats, hidden lists included.
+- Text, emojis (the dashboard chat's emoji list), photos, links with a preview card, voice-to-text (the phone's or
+  browser's free speech typing, no recordings), quick replies, a time on every message, "Seen" with its time,
+  typing indicator, days that fold up.
+- Search updates as you type over the list chat and all its item talks, with filters (All, List chat, Item chats,
+  Photos, Links); tap a result to jump to the message.
+- No notifications, only unread counts (Lists button in the dashboard and the installed app's icon where the phone
+  supports it, each list, the Chat button, the tabs, each item). A message marked **Urgent** sends a push to
+  everyone else in the group through the dashboard's notify (the same one group invites use).
+- Deleting an item deletes its talk (Undo brings both back).
+- Phone: chat opens full screen. Computer/tablet (760 px and wider): the list moves to a narrow left column and the chat
+  fills the right while it is open.
+- Stored in each group's sheet (tabs `Chat`, `ChatSeen`); photos in Drive "Paraiso Dashboard / Family Lists / Chat photos"
+  (private; each device downloads a photo once and keeps it). No cleanup.

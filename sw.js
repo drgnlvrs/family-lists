@@ -1,15 +1,16 @@
 /* Family Lists offline support: the app's own files are kept on the phone so it opens with no connection.
    Bump VERSION whenever the app files change; phones pick up the new copy on the next open. */
-var VERSION = 'fl-v16';
+var VERSION = 'fl-v17'; // Dec 5, 2026: List & Item Chat (chat.js, chat.css, chat-photo.js)
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
-  'apple-touch-icon.png', 'favicon-48.png', 'apps-script/Code.gs'];
+  'apple-touch-icon.png', 'favicon-48.png', 'apps-script/Code.gs',
+  'chat.js', 'chat.css', 'chat-photo.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== 'fl-fonts'; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== 'fl-fonts' && k !== 'fl-chat-photos'; // chat photos kept on the phone across updates }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {

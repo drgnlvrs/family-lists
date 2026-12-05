@@ -17,6 +17,17 @@ Live: https://drgnlvrs.github.io/family-lists/
 | `apps-script/Code.gs` | The sheet script: sign-in, groups, sync. |
 | `apps-script/Chat.gs` | The sheet script's chat part (a second file in the same Apps Script project). |
 
+## Deploying the sheet script (automatic since Dec 5, 2026)
+
+Nobody pastes the script by hand any more. After pushing a change to `apps-script/`, run the dashboard repo's
+"More deploys" workflow with target `lists`:
+
+    gh api -X POST repos/drgnlvrs/paraiso-code/actions/workflows/more-deploys.yml/dispatches -f ref=main -f 'inputs[target]=lists'
+
+The Paraiso Deployer copies `Code.gs` + `Chat.gs` into the "Family Lists Sync" project, keeps its own settings lines
+(ACCESS_KEY, DASHBOARD_URL, DASH_SECRET, DASHBOARD_SHEET_ID - never in GitHub) and moves the web app to a new version
+(same link). Nothing changed = no new version.
+
 ## List & Item Chat (Dec 5, 2026)
 
 Live for everyone who uses Lists. (`CHAT_ADMIN_ONLY = true` in `apps-script/Chat.gs` would make it admin only again.)

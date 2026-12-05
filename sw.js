@@ -1,6 +1,6 @@
 /* Family Lists offline support: the app's own files are kept on the phone so it opens with no connection.
    Bump VERSION whenever the app files change; phones pick up the new copy on the next open. */
-var VERSION = 'fl-v14';
+var VERSION = 'fl-v15';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'apple-touch-icon.png', 'favicon-48.png', 'apps-script/Code.gs'];
 

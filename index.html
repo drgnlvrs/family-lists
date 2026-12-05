@@ -244,6 +244,8 @@
   .opt b { display: block; font-size: 1rem; font-weight: 800; }
   .opt.pick[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
   .opt.pick:disabled { opacity: 0.55; cursor: default; }
+  .fmtrow { display: flex; gap: 10px; margin-top: 6px; }
+  .fmtrow .opt { flex: 1 1 0; min-width: 0; }
   .opt span { display: block; margin-top: 2px; color: var(--ink2); font-size: 0.86rem; font-weight: 700; }
   .err { color: var(--danger); font-weight: 800; font-size: 0.92rem; margin: 0 0 10px; }
   .steps { margin: 0 0 12px; padding-left: 1.3rem; color: var(--ink); font-size: 0.9rem; font-weight: 600; }
@@ -509,7 +511,12 @@
     'Checked only': 'Solo marcados', 'Unchecked and checked items': 'Artículos sin marcar y marcados', 'What still needs doing or buying': 'Lo que falta hacer o comprar',
     'What is already done': 'Lo que ya está hecho', 'Nothing to export': 'Nada que exportar', 'Empty sections are left out.': 'Las secciones vacías no se incluyen.',
     'Share': 'Compartir', 'Save PDF': 'Guardar PDF', 'Saved "{x}" to Downloads.': 'Se guardó "{x}" en Descargas.', 'continued': 'continúa',
-    '1 item': '1 artículo', '{n} items': '{n} artículos', 'Page {n} of {m}': 'Página {n} de {m}'
+    '1 item': '1 artículo', '{n} items': '{n} artículos', 'Page {n} of {m}': 'Página {n} de {m}',
+    'Export / Send': 'Exportar / Enviar', 'Export "{x}"': 'Exportar "{x}"', 'Format': 'Formato', 'Download': 'Descargar', 'WhatsApp': 'WhatsApp',
+    'Opens on any phone or computer': 'Se abre en cualquier teléfono o computadora', 'Edit it in Word or Google Docs': 'Edítalo en Word o Google Docs',
+    'Send by WhatsApp': 'Enviar por WhatsApp', 'Send as message': 'Enviar como mensaje', 'OK': 'OK',
+    'To send the file: in WhatsApp, open the chat, tap 📎 › Document, and pick it from Downloads.': 'Para enviar el archivo: en WhatsApp abre el chat, toca 📎 › Documento y elígelo de Descargas.',
+    'Or send the list as a WhatsApp message right now.': 'O envía la lista como mensaje de WhatsApp ahora mismo.'
   } };
 
   /* ---------- install ("Get the app"), like the dashboard ---------- */
@@ -1072,7 +1079,7 @@
       ['Personal groups and the Office group can\'t be deleted.', 'Los grupos personales y el de Oficina no se pueden borrar.']]],
     ['Everything else', 'Todo lo demás', [
       ['Lists work offline and sync when you\'re back online. The newest change to each item wins.', 'Las listas funcionan sin conexión y se sincronizan al volver. Gana el cambio más nuevo de cada artículo.'],
-      ['Lists ▾ → Export to PDF saves or shares a list: the whole list, unchecked only, or checked only. Empty sections are left out.', 'Listas ▾ → Exportar a PDF guarda o comparte una lista: completa, solo sin marcar o solo marcados. Las secciones vacías no se incluyen.'],
+      ['Lists ▾ → Export / Send: pick the whole list, unchecked only or checked only, choose PDF or Word, then Download it or send it by WhatsApp. Empty sections are left out.', 'Listas ▾ → Exportar / Enviar: elige la lista completa, solo sin marcar o solo marcados, escoge PDF o Word, y descárgala o envíala por WhatsApp. Las secciones vacías no se incluyen.'],
       ['Configure has text size, a darker or lighter shade, and light or dark mode.', 'En Ajustes hay tamaño de texto, tono más oscuro o claro, y modo claro u oscuro.']]]
   ];
   function guideModal(tab) {
@@ -1901,16 +1908,109 @@
     out += 'trailer\n<< /Size ' + (n + 1) + ' /Root 1 0 R /Info ' + n + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF';
     var bytes = new Uint8Array(out.length);
     for (var b = 0; b < out.length; b++) bytes[b] = out.charCodeAt(b) & 255;
-    var fname = (pdfPlain(listTitle).replace(/[\\\/:*?"<>|]+/g, '').trim() || 'List') + ' - ' + new Date().toISOString().slice(0, 10) + '.pdf';
+    var fname = exportName(pdfPlain(listTitle), 'pdf');
     return { blob: new Blob([bytes], { type: 'application/pdf' }), name: fname };
   }
 
+  /* ---------- Word (.docx) export: built in, works offline. A .docx is a small zip of XML files. ---------- */
+  var CRC_T = null;
+  function crc32(b) {
+    if (!CRC_T) { CRC_T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+    var x = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) x = CRC_T[(x ^ b[i]) & 255] ^ (x >>> 8);
+    return (x ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStore(files) { // files: [[name, string]] -> Uint8Array (stored, no compression)
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    function u16(a, v) { a.push(v & 255, v >> 8 & 255); }
+    function u32(a, v) { a.push(v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255); }
+    files.forEach(function (f) {
+      var nm = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data), hd = [];
+      u32(hd, 0x04034b50); u16(hd, 20); u16(hd, 0x0800); u16(hd, 0); u16(hd, 0); u16(hd, 0x21);
+      u32(hd, crc); u32(hd, data.length); u32(hd, data.length); u16(hd, nm.length); u16(hd, 0);
+      parts.push(new Uint8Array(hd), nm, data);
+      var cd = [];
+      u32(cd, 0x02014b50); u16(cd, 20); u16(cd, 20); u16(cd, 0x0800); u16(cd, 0); u16(cd, 0); u16(cd, 0x21);
+      u32(cd, crc); u32(cd, data.length); u32(cd, data.length); u16(cd, nm.length); u16(cd, 0); u16(cd, 0); u16(cd, 0); u16(cd, 0); u32(cd, 0); u32(cd, off);
+      central.push(new Uint8Array(cd), nm);
+      off += hd.length + nm.length + data.length;
+    });
+    var cdLen = central.reduce(function (n, p) { return n + p.length; }, 0), end = [];
+    u32(end, 0x06054b50); u16(end, 0); u16(end, 0); u16(end, files.length); u16(end, files.length); u32(end, cdLen); u32(end, off); u16(end, 0);
+    var all = parts.concat(central, [new Uint8Array(end)]), total = all.reduce(function (n, p) { return n + p.length; }, 0), out = new Uint8Array(total), at = 0;
+    all.forEach(function (p) { out.set(p, at); at += p.length; });
+    return out;
+  }
+  function xmlEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function exportHead(l, which) {
+    var lang = U.lang, s = spaceOf(l.sp);
+    return { lang: lang, s: s, title: lname(l, lang), group: s ? gTitle(s, lang) : '',
+      when: new Date().toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
+      which: which === 'open' ? t('Unchecked only') : which === 'done' ? t('Checked only') : t('Whole list') };
+  }
+  function exportName(title, ext) { return (String(title).replace(/[\\\/:*?"<>|]+/g, '').trim() || 'List') + ' - ' + new Date().toISOString().slice(0, 10) + '.' + ext; }
+  function buildListDocx(l, which) {
+    var secs = exportSections(l, which);
+    if (!secs.length) return null;
+    var H = exportHead(l, which), GC = (H.s && /^#[0-9a-f]{6}$/i.test(H.s.color || '') ? H.s.color : '#7F77DD').slice(1).toUpperCase();
+    var INK = '153F84', INK2 = '54709A', DONE = '6B7A94', body = [];
+    function run(text, o) {
+      o = o || {};
+      return '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Segoe UI Symbol"/>' + (o.b ? '<w:b/>' : '') +
+        '<w:color w:val="' + (o.c || INK) + '"/><w:sz w:val="' + Math.round((o.sz || 12) * 2) + '"/></w:rPr><w:t xml:space="preserve">' + xmlEsc(text) + '</w:t></w:r>';
+    }
+    function para(runs, o) {
+      o = o || {};
+      return '<w:p><w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 60 : o.after) + '"/>' +
+        (o.ind ? '<w:ind w:left="400" w:hanging="400"/>' : '') +
+        (o.rule ? '<w:pBdr><w:bottom w:val="single" w:sz="' + (o.ruleSz || 6) + '" w:space="2" w:color="' + o.rule + '"/></w:pBdr>' : '') +
+        (o.tab ? '<w:tabs><w:tab w:val="right" w:pos="10080"/></w:tabs>' : '') + '</w:pPr>' + runs + '</w:p>';
+    }
+    body.push(para(run(H.title, { b: 1, sz: 24 }), { after: 80 }));
+    if (H.group) body.push(para(run('● ', { c: GC, sz: 13 }) + run(t('Group') + ': ' + H.group, { b: 1, c: INK2, sz: 13 }), { after: 40 }));
+    body.push(para(run(H.which + '  ·  ' + H.when, { c: INK2, sz: 11 }), { rule: GC, ruleSz: 16, after: 120 }));
+    secs.forEach(function (sec) {
+      if (sec.title) {
+        var cnt = sec.items.length === 1 ? t('1 item') : tv('{n} items', { n: sec.items.length });
+        body.push(para(run(sec.title, { b: 1, sz: 14 }) + '<w:r><w:tab/></w:r>' + run(cnt, { c: INK2, sz: 10 }), { keep: 1, before: 200, after: 60, rule: 'C2D4ED', tab: 1 }));
+      }
+      sec.items.forEach(function (it) {
+        body.push(para(run(it.done ? '☑' : '☐', { c: it.done ? DONE : INK, sz: 13 }) + '<w:r><w:tab/></w:r>' + run(iname(it, sec.lang), { c: it.done ? DONE : INK }), { ind: 1, after: 40 }));
+      });
+    });
+    var footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      para(run('Family Lists  ·  ' + H.title, { c: INK2, sz: 9 }), { after: 0 }) + '</w:ftr>';
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+      body.join('') + '<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    var bytes = zipStore([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
+      ['word/document.xml', doc],
+      ['word/footer1.xml', footer]
+    ]);
+    return { blob: new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name: exportName(H.title, 'docx') };
+  }
+  /* Plain-text copy of the list for a WhatsApp message (*bold* is WhatsApp's bold). */
+  function listText(l, which) {
+    var H = exportHead(l, which), out = ['*' + H.title + '*'];
+    if (H.group) out.push(t('Group') + ': ' + H.group);
+    out.push(H.which + ' · ' + H.when);
+    exportSections(l, which).forEach(function (sec) {
+      out.push('');
+      if (sec.title) out.push('*' + sec.title + '*');
+      sec.items.forEach(function (it) { out.push((it.done ? '✅ ' : '⬜ ') + iname(it, sec.lang)); });
+    });
+    return out.join('\n');
+  }
+
+  /* Dec 5, 2026: pick the items, pick PDF or Word, then Download or send by WhatsApp. */
   function exportModal(l) {
     closeMenu();
     if (!l) return;
-    var which = U.pdfWhich || 'all';
+    var which = U.pdfWhich || 'all', fmt = U.expFmt === 'docx' ? 'docx' : 'pdf';
     var opts = [['all', t('Whole list'), t('Unchecked and checked items')], ['open', t('Unchecked only'), t('What still needs doing or buying')], ['done', t('Checked only'), t('What is already done')]];
-    var box = h('div', {}), note = h('div', { style: 'margin-top:2px;color:var(--ink2);font-weight:700;font-size:0.9rem' });
+    var fmts = [['pdf', '📄 PDF', t('Opens on any phone or computer')], ['docx', '📝 Word', t('Edit it in Word or Google Docs')]];
+    var box = h('div', {}), fbox = h('div', { class: 'fmtrow' }), note = h('div', { style: 'margin-top:2px;color:var(--ink2);font-weight:700;font-size:0.9rem' });
     function count(k) { return exportSections(l, k).reduce(function (n, s2) { return n + s2.items.length; }, 0); }
     function paint() {
       fill(box, opts.map(function (o) {
@@ -1918,33 +2018,55 @@
         return h('button', { type: 'button', class: 'opt pick', 'aria-pressed': which === o[0] ? 'true' : 'false', disabled: !n,
           onclick: function () { which = o[0]; paint(); } }, h('b', {}, o[1] + ' (' + n + ')'), h('span', {}, n ? o[2] : t('Nothing to export')));
       }));
+      fill(fbox, fmts.map(function (o) {
+        return h('button', { type: 'button', class: 'opt pick', 'aria-pressed': fmt === o[0] ? 'true' : 'false',
+          onclick: function () { fmt = o[0]; paint(); } }, h('b', {}, o[1]), h('span', {}, o[2]));
+      }));
       note.textContent = t('Empty sections are left out.');
     }
     if (!count(which)) which = 'all';
     paint();
     function make() {
       if (!count(which)) { toast(t('Nothing to export'), false); return null; }
-      U.pdfWhich = which; saveUI();
-      return buildListPdf(l, which);
+      U.pdfWhich = which; U.expFmt = fmt; saveUI();
+      return fmt === 'docx' ? buildListDocx(l, which) : buildListPdf(l, which);
     }
-    function download(pdf) {
-      var url = URL.createObjectURL(pdf.blob);
-      var a = h('a', { href: url, download: pdf.name, style: 'display:none' });
+    function download(f, quiet) {
+      var url = URL.createObjectURL(f.blob);
+      var a = h('a', { href: url, download: f.name, style: 'display:none' });
       document.body.append(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      toast(tv('Saved "{x}" to Downloads.', { x: pdf.name }), false);
+      if (!quiet) toast(tv('Saved "{x}" to Downloads.', { x: f.name }), false);
     }
-    var canShare = false;
-    try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) {}
-    var btns = [{ label: t('Cancel') }];
-    if (canShare) btns.push({ label: t('Share'), onClick: function () {
-      var pdf = make(); if (!pdf) return false;
-      navigator.share({ files: [new File([pdf.blob], pdf.name, { type: 'application/pdf' })], title: pdf.name }).catch(function (e) {
-        if (!e || e.name !== 'AbortError') download(pdf); // sharing not allowed here: save it instead
-      });
-    } });
-    btns.push({ label: t('Save PDF'), kind: 'primary', onClick: function () { var pdf = make(); if (!pdf) return false; download(pdf); } });
-    openModal(tv('Export "{x}" to PDF', { x: lname(l, U.lang) }), [box, note], btns, { noFocus: true });
+    function waText() {
+      var url = 'https://wa.me/?text=' + encodeURIComponent(listText(l, which));
+      if (!window.open(url, '_blank')) location.href = url;
+    }
+    function shareable(f) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([f.blob], f.name, { type: f.blob.type })] })); } catch (e) { return false; } }
+    function whatsapp() {
+      var f = make(); if (!f) return false;
+      if (shareable(f)) {
+        navigator.share({ files: [new File([f.blob], f.name, { type: f.blob.type })], title: f.name }).catch(function (e) {
+          if (!e || e.name !== 'AbortError') whatsappNoFile(f);
+        });
+        return;
+      }
+      setTimeout(function () { whatsappNoFile(f); }, 0);
+    }
+    /* This phone/browser can't hand the file to WhatsApp: save it, and offer the list as a WhatsApp message. */
+    function whatsappNoFile(f) {
+      download(f, true);
+      openModal(t('Send by WhatsApp'), [
+        h('p', {}, tv('Saved "{x}" to Downloads.', { x: f.name })),
+        h('p', {}, t('To send the file: in WhatsApp, open the chat, tap 📎 › Document, and pick it from Downloads.')),
+        h('p', {}, t('Or send the list as a WhatsApp message right now.'))], [
+        { label: t('OK') },
+        { label: t('Send as message'), kind: 'primary', onClick: waText }], { noFocus: true });
+    }
+    var btns = [{ label: t('Cancel') },
+      { label: t('WhatsApp'), onClick: whatsapp },
+      { label: t('Download'), kind: 'primary', onClick: function () { var f = make(); if (!f) return false; download(f); } }];
+    openModal(tv('Export "{x}"', { x: lname(l, U.lang) }), [box, h('div', { class: 'vislab' }, t('Format')), fbox, note], btns, { noFocus: true });
   }
 
   /* ---------- lists menu ---------- */
@@ -1971,7 +2093,7 @@
     var menu = h('div', { class: 'menu', role: 'menu', onclick: function (e) { e.stopPropagation(); } },
       rows.length ? rows : h('div', { class: 'empty' }, t('No lists yet.')),
       h('div', { class: 'mdiv' }),
-      l ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { exportModal(l); } }, h('span', { class: 'tick' }, '📄'), t('Export to PDF')) : null,
+      l ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { exportModal(l); } }, h('span', { class: 'tick' }, '📤'), t('Export / Send')) : null,
       mayEdit ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { closeMenu(); renameListModal(l); } }, h('span', { class: 'tick' }), t('Rename this list')) : null,
       mayEdit && C && C.token && C.mode !== 'local' ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { shareListModal(l); } }, h('span', { class: 'tick' }, '👥'), t('Share this list')) : null,
       mayEdit && isShared(spaceOf(l.sp)) ? h('button', { type: 'button', role: 'menuitem', class: 'mi', onclick: function () { visModal(l); } }, h('span', { class: 'tick' }, '🔒'), t('Who can see this list')) : null,

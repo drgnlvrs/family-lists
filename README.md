@@ -17,6 +17,11 @@ Live: https://drgnlvrs.github.io/family-lists/
 | `apps-script/Code.gs` | The sheet script: sign-in, groups, sync. |
 | `apps-script/Chat.gs` | The sheet script's chat part (a second file in the same Apps Script project). |
 
+## Shopping mode (Dec 24, 2026)
+
+Switch at the top of every list (`U.shop`, per list, per device, not synced): shows only unchecked items and drops
+finished sections. Each section's own Hide setting is left alone, and Undo never flips the switch.
+
 ## Deploying the sheet script (automatic since Dec 5, 2026)
 
 Nobody pastes the script by hand any more. After pushing a change to `apps-script/`, run the dashboard repo's

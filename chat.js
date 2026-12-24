@@ -348,7 +348,7 @@
     var c = F.cur(); if (!c || c.id !== lid) F.show(lid, sp);
     setTimeout(function () {
       var r = document.querySelector('#content .item[data-iid="' + iid + '"]');
-      if (!r) return F.toast(t('That item is checked and hidden. Tap the eye on its section to show it.'), false);
+      if (!r) return F.toast(F.U().shop[lid] ? F.t('That item is checked. Turn off Shopping mode to see it.') : t('That item is checked and hidden. Tap the eye on its section to show it.'), false);
       r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('flash');
       setTimeout(function () { r.classList.remove('flash'); }, 3400);
     }, 60);

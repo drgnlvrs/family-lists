@@ -103,6 +103,19 @@
   .act:disabled { opacity: 0.5; cursor: default; }
   .act:not(:disabled):active { background: rgba(255, 255, 255, 0.16); }
 
+  /* shopping mode switch (one per list) */
+  .shopsw {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 2px 0 4px; padding: 4px 8px;
+    background: rgba(255, 255, 255, 0.14); border: 2px solid rgba(255, 255, 255, 0.55); border-radius: 12px;
+    color: #fff; font-family: var(--font); font-size: 0.88rem; font-weight: 800; cursor: pointer;
+  }
+  .shopsw .track { flex: none; position: relative; width: 46px; height: 26px; border-radius: 13px; background: rgba(0, 0, 0, 0.4); border: 2px solid #fff; }
+  .shopsw .track::after { content: ''; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .shopsw[aria-checked="true"] { background: #FFE066; border-color: #FFE066; color: #123a6b; }
+  .shopsw[aria-checked="true"] .track { background: #17803d; border-color: #17803d; }
+  .shopsw[aria-checked="true"] .track::after { left: 22px; }
+  @media (prefers-reduced-motion: reduce) { .shopsw .track::after { transition: none; } }
+
   /* scrolling area */
   .stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
   .content { flex: 1 1 auto; overflow-y: auto; padding: 4px 14px 24px; -webkit-overflow-scrolling: touch; }
@@ -392,6 +405,8 @@
   var UI = { es: {
     'Lists': 'Listas', '+ List': '+ Lista', 'Undo': 'Deshacer', 'Show all': 'Ver todo', '+ Section': '+ Sección', 'Configure': 'Ajustes',
     'No lists': 'Sin listas', 'Add an item': 'Agregar un artículo', 'Add': 'Agregar', 'No section': 'Sin sección', 'Empty sections (hidden on the list)': 'Secciones vacías (ocultas en la lista)', 'Items': 'Artículos',
+    'That item is checked. Turn off Shopping mode to see it.': 'Ese artículo está marcado. Apaga el Modo compras para verlo.',
+    'Shopping mode: unchecked only': 'Modo compras: solo lo que falta', 'All done! Everything on this list is checked.': '¡Listo! Todo en esta lista está marcado.',
     'open': 'pendientes', 'hidden': 'ocultos', 'empty': 'vacío', 'Edit': 'Editar',
     'Hide checked items': 'Ocultar marcados', 'Show checked items': 'Mostrar marcados',
     'Everything here is checked and hidden.': 'Todo aquí está marcado y oculto.',
@@ -623,6 +638,7 @@
   var U = readJSON(UKEY, null) || { lang: 'en', slang: {}, hide: {}, active: '' };
   if (!U.slang) U.slang = {};
   if (!U.hide) U.hide = {};
+  if (!U.shop) U.shop = {}; // lists in Shopping mode (only unchecked items show)
   /* C: where data lives. null = not chosen yet. mode: admin | owner | local | own | embed.
      since/spaces are per space (see "spaces" in the sheet script). */
   var C = readJSON(CKEY, null);
@@ -766,7 +782,9 @@
       else if (now) { var g = clone(now); g.del = 1; put(kind, g); }
     });
     var prevActive = U.active;
+    var shop = U.shop;
     U = JSON.parse(step.ui);
+    U.shop = shop; // Undo never flips Shopping mode
     if (!U.active || !D.lists[U.active] || D.lists[U.active].del) U.active = prevActive;
     saveData(); saveUI(); render();
     toast(tv('Undid: {x}', { x: step.label }), false);
@@ -808,6 +826,15 @@
     mutate((on ? t('Hide checked items') : t('Show checked items')) + ': ' + (g ? gname(g, U.lang) : lname(l, U.lang)), function () {
       if (on) U.hide[k] = 1; else delete U.hide[k];
     });
+  }
+  /* Shopping mode: one switch per list, on this device only. Sections' own Hide settings are left as they were. */
+  function shopping(l) { return !!(l && U.shop[l.id]); }
+  function toggleShopping(l) {
+    if (shopping(l)) delete U.shop[l.id]; else U.shop[l.id] = 1;
+    saveUI(); render();
+    document.getElementById('content').scrollTop = 0;
+    var b = document.getElementById('shopsw');
+    if (b) b.focus({ preventScroll: true });
   }
   function hiddenCount(l) {
     if (!l) return 0;
@@ -1052,6 +1079,7 @@
   var QUICK = [
     ['🛒', '#2bb673', 'Add things', 'Type at the bottom and tap Add. Pick a section (like Dairy) so it lands in the right aisle.', 'Agrega cosas', 'Escribe abajo y toca Agregar. Elige una sección (como Lácteos) para que quede en el pasillo correcto.'],
     ['✅', '#0b62a8', 'Check it off', 'Tap the box. Done things get crossed out and sink below the rest. The eye on a section hides them.', 'Palomea', 'Toca la casilla. Lo hecho se tacha y baja. El ojo de una sección lo oculta.'],
+    ['🛍️', '#0f8a8a', 'Shopping mode', 'Flip the switch at the top to see only what is still unchecked on that list. Flip it back to see everything.', 'Modo compras', 'Activa el interruptor de arriba para ver solo lo que falta en esa lista. Apágalo para ver todo.'],
     ['↩️', '#ff7a59', 'Oops? Undo!', 'Undo steps back through every change since you opened Lists.', '¿Ups? ¡Deshacer!', 'Deshacer regresa cada cambio desde que abriste Listas.'],
     ['👥', '#c05fb0', 'Your groups', 'Your lists live in groups. Yours is just for you until you invite someone. Tap the group name at the top to see who\'s in it.', 'Tus grupos', 'Tus listas viven en grupos. El tuyo es solo para ti hasta que invites a alguien. Toca el nombre del grupo arriba para ver quién está.'],
     ['🤝', '#7F77DD', 'Share', 'Open the list, tap Lists ▾ > Share this list, then pick a group or make a new one with the people you want. Your other lists stay private.', 'Comparte', 'Abre la lista, toca Listas ▾ > Compartir esta lista y elige un grupo o crea uno nuevo con quien quieras. Tus otras listas siguen privadas.'],
@@ -2140,11 +2168,13 @@
         h('button', { type: 'button', class: 'barbtn solid', onclick: function () { newListModal(); } }, t('+ List'))),
       h('div', { class: 'bar2' },
         act('undo', history.length ? t('Undo') + ' (' + history.length + ')' : t('Undo'), undoStep, !history.length),
-        act('eye', t('Show all'), showAllModal, !hc),
+        act('eye', t('Show all'), showAllModal, !hc || shopping(l)),
         act('folder', t('+ Section'), function () { addGroupModal(l); }, !l),
         act('share', t('Export'), function () { exportModal(l); }, !l),
         act('globe', LANGNAME[U.lang], toggleGlobalLang),
-        act('sliders', t('Configure'), configModal))
+        act('sliders', t('Configure'), configModal)),
+      l ? h('button', { type: 'button', id: 'shopsw', class: 'shopsw', role: 'switch', 'aria-checked': shopping(l) ? 'true' : 'false', onclick: function () { toggleShopping(l); } },
+        h('span', {}, '🛒 ' + t('Shopping mode: unchecked only')), h('span', { class: 'track', 'aria-hidden': 'true' })) : ''
     ];
   }
 
@@ -2164,7 +2194,8 @@
   function section(l, g, items, anyGroups) {
     var lang = secLang(l, g);
     var loose = !g;
-    var hide = !!U.hide[skey(l, g)];
+    var shop = shopping(l);
+    var hide = shop || !!U.hide[skey(l, g)];
     var open = items.filter(function (i) { return !i.done; }).length;
     var hiddenN = hide ? items.length - open : 0;
     var title = loose ? (anyGroups ? t('No section', lang) : t('Items', lang)) : gname(g, lang);
@@ -2181,7 +2212,7 @@
         h('button', { type: 'button', class: 'sbtn boxed', 'aria-pressed': lang === 'es' ? 'true' : 'false',
           'aria-label': title + ': ' + LANGNAME[lang] + ' → ' + LANGNAME[lang === 'en' ? 'es' : 'en'],
           title: LANGNAME[lang], onclick: function () { toggleSecLang(l, g); } }, lang.toUpperCase()),
-        h('button', { type: 'button', class: 'sbtn boxed', 'aria-pressed': hide ? 'true' : 'false', 'aria-label': hideLabel + ': ' + title,
+        shop ? null : h('button', { type: 'button', class: 'sbtn boxed', 'aria-pressed': hide ? 'true' : 'false', 'aria-label': hideLabel + ': ' + title,
           title: hideLabel, onclick: function () { toggleHide(l, g); } }, icon(hide ? 'eyeoff' : 'eye', 20)),
         g ? h('button', { type: 'button', class: 'sbtn', 'aria-label': t('Edit section') + ' ' + title, onclick: function () { editGroupModal(l, g); } }, t('Edit', lang)) : null),
       h('div', { class: 'items' }, body));
@@ -2206,6 +2237,11 @@
     if (vl) parts.push(h('div', { class: 'vislab' }, vl));
     var gs = sortedGroups(l);
     var all = itemsOf(l);
+    if (shopping(l) && all.length) { // only what is still to get; finished sections drop out
+      var left = all.filter(function (i) { return !i.done; });
+      if (!left.length) { parts.push(h('div', { class: 'emptyapp' }, '🎉 ' + t('All done! Everything on this list is checked.'))); return parts; }
+      all = left;
+    }
     var loose = gs.length === 0 ? all : all.filter(function (i) { return !hasGroup(l, i.gid); });
     /* Sections with no items stay out of sight (still in the Add bar's section menu, and editable from "Add section"). */
     if (gs.length === 0 || loose.length) parts.push(section(l, null, loose, gs.length > 0 && loose.length > 0));

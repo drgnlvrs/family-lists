@@ -444,6 +444,7 @@
     'Everything is saved on this phone only.': 'Todo se guarda solo en este teléfono.',
     'Syncing…': 'Sincronizando…',
     'Where should your lists live?': '¿Dónde deben vivir tus listas?',
+    'Your lists always work offline.': 'Tus listas siempre funcionan sin conexión.',
     'Your lists always work offline. Pick where they are also saved.': 'Tus listas siempre funcionan sin conexión. Elige dónde se guardan también.',
     'Shared with family. Sign in with your Mazatlán Dashboard password.': 'Compartida con la familia. Inicia sesión con tu contraseña del Mazatlán Dashboard.',
     'Your own sheet, for sharing with your own family.': 'Tu propia hoja, para compartir con tu familia.',
@@ -647,6 +648,14 @@
   if (C && !C.profile) C.profile = { kind: C.mode === 'admin' ? 'admin' : '', spaces: C.mode === 'admin' ? [{ key: 'admin' }] : [] };
   var DEV = localStorage.getItem(VKEY);
   if (!DEV) { DEV = uid('d') + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(VKEY, DEV); } catch (e) {} }
+
+  /* PUBLIC link = no Paraiso II choices anywhere (Dec 24, 2026). The private link (?family) shows the admin and
+     owner/Office sign-ins; a device that opened it, or already signed in that way, remembers. */
+  var FAMKEY = 'fl-family-v1', FAMILY = EMBED;
+  try {
+    if (QS.has('family') || (C && (C.mode === 'admin' || C.mode === 'owner'))) localStorage.setItem(FAMKEY, '1');
+    FAMILY = FAMILY || localStorage.getItem(FAMKEY) === '1';
+  } catch (e) { FAMILY = FAMILY || QS.has('family'); }
 
   function saveData() { writeJSON(DKEY, D); }
   function saveUI() { writeJSON(UKEY, U); }
@@ -1112,8 +1121,16 @@
       ['Lists ▾ → Export / Send: pick the whole list, unchecked only or checked only, choose PDF or Word, then Download it or send it by WhatsApp. Empty sections are left out.', 'Listas ▾ → Exportar / Enviar: elige la lista completa, solo sin marcar o solo marcados, escoge PDF o Word, y descárgala o envíala por WhatsApp. Las secciones vacías no se incluyen.'],
       ['Configure has text size, a darker or lighter shade, and light or dark mode.', 'En Ajustes hay tamaño de texto, tono más oscuro o claro, y modo claro u oscuro.']]]
   ];
+  /* Lists saved on this device only have no groups, sharing or sync, so their guide leaves those out. */
+  var QUICK_SOLO = QUICK.filter(function (g) { return g[2] !== 'Your groups' && g[2] !== 'Share'; }).map(function (g) {
+    return g[2] === 'Switch lists' ? [g[0], g[1], g[2], 'Lists ▾ shows all your lists. + List makes a new one.', g[4], 'Listas ▾ muestra todas tus listas. + Lista crea una nueva.'] : g;
+  });
+  var HOW_SOLO = HOW.slice(-1).map(function (sec) {
+    return [sec[0], sec[1], [['Your lists work offline and are saved on this device only.', 'Tus listas funcionan sin conexión y se guardan solo en este dispositivo.']].concat(sec[2].slice(1))];
+  });
   function guideModal(tab) {
     closeMenu();
+    var solo = !FAMILY && (!C || C.mode === 'local');
     var es = U.lang === 'es', which = tab === 'how' ? 'how' : 'quick';
     var body = h('div', { class: 'gd' });
     var tabs = h('div', { class: 'seg', style: 'margin-bottom:12px', role: 'tablist' });
@@ -1125,12 +1142,12 @@
         fill(body, h('div', { class: 'gd-hero' }, h('i'), h('i'), h('i'),
           h('h3', {}, es ? '¡Hola! Así funciona 📝' : 'Hi! Here\'s how it works 📝'),
           h('p', {}, es ? 'Unas cosas rápidas y listo.' : 'A few quick things and you\'re a pro.')),
-          QUICK.concat(window.FLC && FLC.on() ? FLC.QUICK : []).map(function (g) {
+          (solo ? QUICK_SOLO : QUICK).concat(window.FLC && FLC.on() ? FLC.QUICK : []).map(function (g) {
             return h('div', { class: 'gd-card', style: '--gc:' + g[1] }, h('span', { class: 'gi', 'aria-hidden': 'true' }, g[0]),
               h('div', {}, h('b', {}, es ? g[4] : g[2]), h('span', {}, es ? g[5] : g[3])));
           }));
       } else {
-        fill(body, HOW.concat(window.FLC && FLC.on() ? FLC.HOW : []).map(function (sec) {
+        fill(body, (solo ? HOW_SOLO : HOW).concat(window.FLC && FLC.on() ? FLC.HOW : []).map(function (sec) {
           return h('div', { class: 'how' }, h('b', {}, es ? sec[1] : sec[0]), h('ul', {}, sec[2].map(function (r) { return h('li', {}, es ? r[1] : r[0]); })));
         }));
       }
@@ -1216,7 +1233,7 @@
   /* ---------- where data lives: setup and sign-in ---------- */
   function showSetup(canCancel) {
     var opts = [];
-    if (SHARED_URL) {
+    if (SHARED_URL && FAMILY) {
       opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showSignIn('admin', canCancel); } },
         h('b', {}, t('Paraiso II Admin Only')), h('span', {}, t('Our family lists. Admin password.'))));
       opts.push(h('button', { type: 'button', class: 'opt', onclick: function () { showSignIn('owner', canCancel); } },
@@ -1227,7 +1244,7 @@
         C = { mode: 'local', since: {}, profile: { kind: 'local', spaces: [] } }; saveConn(); closeModal(); render();
       } }, h('b', {}, t('This device only')), h('span', {}, t('No sign-in. Nothing leaves this device.'))));
     var ib = installButton(function () { showSetup(canCancel); });
-    openModal(t('Where should your lists live?'), [h('p', {}, t('Your lists always work offline. Pick where they are also saved.')), opts, ib],
+    openModal(t('Where should your lists live?'), [h('p', {}, t(FAMILY ? 'Your lists always work offline. Pick where they are also saved.' : 'Your lists always work offline.')), opts, ib],
       canCancel ? [{ label: t('Cancel') }] : [], { locked: !canCancel, brand: true });
   }
   function pwField(id) {

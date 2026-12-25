@@ -6,6 +6,10 @@ in the owner's private Google Sheet - nothing personal is stored in this reposit
 
 Live: https://drgnlvrs.github.io/family-lists/
 
+- The plain link is the public one: no Paraiso II choices, only "This device only".
+- `?family` at the end adds the admin and owner/Office sign-ins (`FAMILY` in `index.html`). A device that opened it,
+  or was already signed in that way, keeps them.
+
 ## Files
 
 | File | What it does |

@@ -56,3 +56,13 @@ Live for everyone who uses Lists. (`CHAT_ADMIN_ONLY = true` in `apps-script/Chat
   fills the right while it is open.
 - Stored in each group's sheet (tabs `Chat`, `ChatSeen`); photos in Drive "Paraiso Dashboard / Family Lists / Chat photos"
   (private; each device downloads a photo once and keeps it). No cleanup.
+
+## Public copy: https://my-lists.github.io (Dec 24, 2026)
+
+The link for people outside the family. Repo `My-Lists/my-lists.github.io`, generated from this app:
+
+    python3 public/build.py ../my-lists.github.io    # bump VERSION in build.py first, then commit and push both repos
+
+`public/build.py` takes out the owner's sheet, dashboard, groups and chat, and stops if a private word is left.
+`public/drive.js` saves lists in each person's own Google Drive and shares them (one list, or all lists).
+Google project "My Lists" (`my-lists-518803`, billing off, scope drive.file only). No server and no secret in the code.

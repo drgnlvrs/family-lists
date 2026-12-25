@@ -1123,6 +1123,7 @@
   ];
   /* Lists saved on this device only have no groups, sharing or sync, so their guide leaves those out. */
   var QUICK_SOLO = QUICK.filter(function (g) { return g[2] !== 'Your groups' && g[2] !== 'Share'; }).map(function (g) {
+    if (g[2] === 'English or Español') return [g[0], g[1], g[2], 'The globe switches everything; each section has its own EN/ES too. Tap an item, or Edit on a section, to type its Spanish name.', g[4], 'El globo cambia todo; cada sección tiene su EN/ES. Toca un artículo, o Editar en una sección, para escribir su nombre en español.'];
     return g[2] === 'Switch lists' ? [g[0], g[1], g[2], 'Lists ▾ shows all your lists. + List makes a new one.', g[4], 'Listas ▾ muestra todas tus listas. + Lista crea una nueva.'] : g;
   });
   var HOW_SOLO = HOW.slice(-1).map(function (sec) {

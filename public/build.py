@@ -4,7 +4,7 @@ Everything about the owner's own sheet, the dashboard and chat is taken out, and
 It stops with an error if a piece it expects has changed, or if any private word is left."""
 import re, shutil, sys, pathlib
 SRC = pathlib.Path(__file__).resolve().parent.parent; OUT = pathlib.Path(sys.argv[1])
-VERSION = 'v1'
+VERSION = 'v2'
 s = (SRC / 'index.html').read_text(encoding='utf-8').replace('\r\n', '\n')
 
 def rep(a, b, n=1):
@@ -80,7 +80,7 @@ s = s[:i] + "'The globe switches everything; each section has its own EN/ES too.
 i = s.index("  /* Dashboard admin:"); j = s.index("  window.addEventListener('online'", i)
 s = s[:i] + '  DRV.start();\n' + s[j:]
 rep("  render();\n\n  /* ---------- start up ---------- */", '''  Object.assign(window.FL, { saveAll: function () { saveData(); saveUI(); saveConn(); }, setC: function (c) { C = c; }, dirty: dirtyCount, textField: textField, val: val, showSetup: showSetup,
-    applyIncoming: applyIncoming, refreshStatus: refreshStatus, busyTyping: function () { var a = document.activeElement; return !!(modalEl || draft || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox')); } });
+    applyIncoming: applyIncoming, refreshStatus: refreshStatus });
   DRV = window.FLD(window.FL);
   render();
 

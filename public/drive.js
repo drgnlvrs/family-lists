@@ -5,13 +5,14 @@
  * The owner's app keeps the all file and the one files in step. The newest change to each record wins, and a device
  * always re-sends anything the file is missing, so two people saving at the same moment lose nothing.
  * Permission used: drive.file (only files this app made, or files the person picked in Google's window).
- * Sign-in is a page redirect to Google and back; it renews by itself when the app is opened. */
+ * Sign-in is Google's own pop-up (Google Identity Services), so the key never appears in the page address. It lasts about
+ * an hour; after that a bar asks for one tap to reconnect. (v1 came back by redirect and Chrome flagged the page.) */
 window.FLD = function (F) {
   'use strict';
   var CLIENT = '301639192067-caa2lba9hr6mhmn1p93gj0jrsbqhrk83.apps.googleusercontent.com', PROJECT = '301639192067';
   var SCOPE = 'https://www.googleapis.com/auth/drive.file', API = 'https://www.googleapis.com';
   var HOME = location.origin + location.pathname.replace(/index\.html$/, '');
-  var K = { tok: 'fl-drive-tok', seen: 'fl-drive-seen', who: 'fl-drive-who', state: 'fl-drive-state', tried: 'fl-drive-tried', share: 'fl-drive-share', bye: 'fl-drive-bye' };
+  var K = { tok: 'fl-drive-tok', seen: 'fl-drive-seen', who: 'fl-drive-who', share: 'fl-drive-share', bye: 'fl-drive-bye' };
   var KINDS = ['lists', 'groups', 'items'], OLD = 90 * 864e5;
   var COLORS = ['#7F77DD', '#2bb673', '#f39c34', '#29a3d6', '#c05fb0', '#0f8a8a'];
   var h = F.h, t = F.t, tv = F.tv, C = F.C, D = F.D, U = F.U;
@@ -20,7 +21,7 @@ window.FLD = function (F) {
   F.addEs({
     'My Google Drive': 'Mi Google Drive', 'Sign in with Google. Use your lists on all your devices and share them.': 'Inicia sesión con Google. Usa tus listas en todos tus dispositivos y compártelas.',
     'Someone shared lists with you': 'Alguien compartió listas contigo', 'Sign in with the Google account they shared with, and the lists will show up here.': 'Inicia sesión con la cuenta de Google con la que compartieron, y las listas aparecerán aquí.',
-    'Sign in with Google': 'Iniciar sesión con Google', 'Not now': 'Ahora no', 'Going to Google…': 'Abriendo Google…',
+    'Sign in with Google': 'Iniciar sesión con Google', 'Not now': 'Ahora no', 'Opening Google…': 'Abriendo Google…', 'Could not reach Google. Check your connection and try again.': 'No se pudo conectar con Google. Revisa tu conexión e intenta de nuevo.',
     'Google sign-in did not finish. Please try again.': 'No se completó el inicio de sesión con Google. Intenta de nuevo.',
     'Please leave the Google Drive box ticked so your lists can be saved.': 'Deja marcada la casilla de Google Drive para poder guardar tus listas.',
     'Tap to reconnect to Google Drive. Your changes are safe on this device.': 'Toca para reconectar con Google Drive. Tus cambios están guardados en este dispositivo.',
@@ -58,37 +59,35 @@ window.FLD = function (F) {
   function prof() { return F.prof(); }
   function token() { var k = lsGet(K.tok, null); return k && k.exp > Date.now() + 60000 ? k.t : ''; }
 
-  /* ---------- Google sign-in (redirect there and back) ---------- */
-  function go(silent) {
-    var s = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    lsSet(K.state, { s: s, silent: !!silent });
-    var hint = prof().email || '';
-    var q = { client_id: CLIENT, redirect_uri: HOME, response_type: 'token', scope: SCOPE, state: s, include_granted_scopes: 'false', prompt: silent ? 'none' : (hint ? '' : 'select_account') };
-    if (hint) q.login_hint = hint;
-    F.saveAll();
-    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).filter(function (k) { return q[k]; }).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'));
+  /* ---------- Google sign-in (Google's pop-up) ---------- */
+  var gisP = null;
+  function gis() {
+    if (!gisP) gisP = new Promise(function (ok, no) {
+      if (window.google && google.accounts && google.accounts.oauth2) return ok();
+      var s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = function () { ok(); }; s.onerror = function () { gisP = null; no(new Error('NET')); };
+      document.head.append(s);
+    });
+    return gisP;
   }
-  /* Opening the app with an old sign-in: renew it without asking. At most once every 10 minutes. */
-  function renew() {
-    if (!isDrive() || token() || !navigator.onLine) return false;
-    if (Date.now() - lsGet(K.tried, 0) < 600000) { setNeed(true); return false; }
-    lsSet(K.tried, Date.now());
-    go(true);
-    return true;
+  /* Must run from a tap, or the browser blocks the pop-up. */
+  function go(failed) {
+    var hint = prof().email || '', done = false;
+    function fail(msg) { if (done) return; done = true; if (failed) failed(); F.toast(msg, false); }
+    gis().then(function () {
+      google.accounts.oauth2.initTokenClient({ client_id: CLIENT, scope: SCOPE, include_granted_scopes: false, login_hint: hint, prompt: hint ? '' : 'select_account',
+        error_callback: function () { fail(t('Google sign-in did not finish. Please try again.')); },
+        callback: function (a) {
+          if (!a || a.error || !a.access_token) return fail(t('Google sign-in did not finish. Please try again.'));
+          if (!google.accounts.oauth2.hasGrantedAllScopes(a, SCOPE)) return fail(t('Please leave the Google Drive box ticked so your lists can be saved.'));
+          done = true;
+          lsSet(K.tok, { t: a.access_token, exp: Date.now() + Number(a.expires_in || 3600) * 1000 });
+          signedIn().then(function () { F.closeModal(); accept(); }, function (e) { if (failed) failed(); oops(e); });
+        } }).requestAccessToken();
+    }, function () { fail(t('Could not reach Google. Check your connection and try again.')); });
   }
   function setNeed(v) { if (need !== v) { need = v; F.render(); F.refreshStatus(); } }
-  /* Coming back from Google: the answer is in the address after #. */
-  function answer() {
-    if (!/[#&](access_token|error)=/.test(location.hash)) return null;
-    var q = new URLSearchParams(location.hash.slice(1)), st = lsGet(K.state, null);
-    try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    lsDel(K.state);
-    if (!st || q.get('state') !== st.s) return { ok: false, silent: true };
-    if (q.get('error')) return { ok: false, silent: st.silent };
-    if ((q.get('scope') || '').split(' ').indexOf(SCOPE) === -1) return { ok: false, scope: true };
-    lsSet(K.tok, { t: q.get('access_token'), exp: Date.now() + Number(q.get('expires_in') || 3600) * 1000 });
-    return { ok: true };
-  }
 
   /* ---------- Drive ---------- */
   function api(path, o) {
@@ -288,18 +287,13 @@ window.FLD = function (F) {
     });
   }
   function signInButton(label, sub) {
-    return h('button', { type: 'button', class: 'opt', onclick: function (e) { e.currentTarget.disabled = true; e.currentTarget.querySelector('span').textContent = t('Going to Google…'); go(false); } }, h('b', {}, label), h('span', {}, sub));
+    return h('button', { type: 'button', class: 'opt', onclick: function (e) { var b = e.currentTarget; b.disabled = true; b.querySelector('span').textContent = t('Opening Google…'); go(function () { b.disabled = false; b.querySelector('span').textContent = sub; }); } }, h('b', {}, label), h('span', {}, sub));
   }
   function start() {
     var q = new URLSearchParams(location.search).get('share');
     if (q) { lsSet(K.share, q.split(',').filter(function (x) { return /^[\w-]{10,}$/.test(x); }).slice(0, 20)); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
-    var a = answer();
-    if (a && a.ok) { signedIn().then(accept, function (e) { oops(e); if (!C()) F.showSetup(false); }); return; }
-    if (a && !a.silent) F.toast(a.scope ? t('Please leave the Google Drive box ticked so your lists can be saved.') : t('Google sign-in did not finish. Please try again.'), false);
-    if (isDrive()) {
-      if (token()) sync().then(accept); else if (a) setNeed(true); else renew();
-      return;
-    }
+    if (navigator.onLine) gis().catch(function () {}); // ready before the first tap
+    if (isDrive()) { if (token()) sync().then(accept); else if (navigator.onLine) setNeed(true); return; }
     if (lsGet(K.share, []).length) return welcome();
     if (!C()) F.showSetup(false);
   }
@@ -307,7 +301,7 @@ window.FLD = function (F) {
     F.openModal(t('Someone shared lists with you'), [h('p', {}, t('Sign in with the Google account they shared with, and the lists will show up here.')),
       signInButton(t('Sign in with Google'), t('My Google Drive'))], [{ label: t('Not now'), onClick: function () { lsDel(K.share); if (!C()) setTimeout(function () { F.showSetup(false); }, 0); } }], { locked: true, brand: true });
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && isDrive() && !token() && !F.busyTyping()) renew(); });
+  window.addEventListener('online', function () { gis().catch(function () {}); });
 
   /* ---------- opening lists somebody shared with me ---------- */
   function accept() {
@@ -511,18 +505,18 @@ window.FLD = function (F) {
       { label: t('Cancel') }, { label: t('Sign out'), kind: 'danger', onClick: function () {
         (F.dirty() ? sync() : Promise.resolve()).then(function () {
           if (F.dirty()) return oops(new Error('NET'));
-          [K.tok, K.seen, K.tried, K.who].forEach(lsDel);
+          [K.tok, K.seen, K.who].forEach(lsDel);
           KINDS.forEach(function (k) { D()[k] = {}; });
           files = []; need = false; F.setC(null); F.saveAll(); location.reload();
         });
       } }], { noFocus: true });
   }
   function buttons() {
-    return [token() ? h('button', { type: 'button', class: 'btn', onclick: function () { sync(); } }, t('Sync now')) : h('button', { type: 'button', class: 'btn primary', onclick: function () { go(false); } }, t('Reconnect to Google')),
+    return [token() ? h('button', { type: 'button', class: 'btn', onclick: function () { sync(); } }, t('Sync now')) : h('button', { type: 'button', class: 'btn primary', onclick: function () { go(); } }, t('Reconnect to Google')),
       h('button', { type: 'button', class: 'btn', onclick: peopleModal }, t('People I share with')), h('button', { type: 'button', class: 'btn danger', onclick: signOut }, t('Sign out'))];
   }
   return { start: start, sync: sync, status: status, buttons: buttons, isDrive: isDrive, title: title, space: space, share: share, people: peopleModal,
     option: function () { return signInButton(t('My Google Drive'), t('Sign in with Google. Use your lists on all your devices and share them.')); },
     listHome: function (key) { var s = F.spaceOf(key); return s && s.kind === 'one' ? 'mine' : key; },
-    bar: function () { return isDrive() && need ? h('button', { type: 'button', class: 'shopsw', onclick: function () { go(false); } }, '🔄 ' + t('Tap to reconnect to Google Drive. Your changes are safe on this device.')) : ''; } };
+    bar: function () { return isDrive() && need ? h('button', { type: 'button', class: 'shopsw', onclick: function () { go(); } }, '🔄 ' + t('Tap to reconnect to Google Drive. Your changes are safe on this device.')) : ''; } };
 };
